@@ -6,28 +6,13 @@ GitHub is the single source of truth for NOVA code. Colab is only the temporary 
 
 1. Open a new Google Colab notebook.
 2. Select **Runtime → Change runtime type → T4 GPU** (if available).
-3. Paste this short cell and run it. Do not paste older code fragments from chat.
+3. Add one new code cell and paste all four lines below exactly as shown. This version deliberately has no indented Python blocks, to avoid mobile paste errors.
 
 ```python
-from google.colab import drive
-drive.mount("/content/drive")
-
-import os
-import subprocess
-import sys
-
-repo = "/content/nova-video-ai"
-
-if not os.path.isdir(repo):
-    subprocess.run(
-        ["git", "clone", "https://github.com/yogyajunaidi-beep/nova-video-ai.git", repo],
-        check=True
-    )
-else:
-    subprocess.run(["git", "-C", repo, "pull", "origin", "main"], check=True)
-
-os.chdir(repo)
-subprocess.run([sys.executable, "colab/run_nova.py"], check=True)
+from google.colab import drive; drive.mount("/content/drive")
+!git clone https://github.com/yogyajunaidi-beep/nova-video-ai.git /content/nova-video-ai || git -C /content/nova-video-ai pull origin main
+%cd /content/nova-video-ai
+!python colab/run_nova.py
 ```
 
 The runner, installation steps, model download, generation command, and output check are maintained in `colab/run_nova.py` on GitHub. Do not manually edit those steps in Colab.
