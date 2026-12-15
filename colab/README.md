@@ -1,12 +1,12 @@
 # NOVA VIDEO AI — Google Colab
 
-GitHub is the source of truth for NOVA code. Colab is used only to connect Google Drive and run the lightweight client.
+GitHub is the source of truth for NOVA code. Colab runs the local video model on its assigned GPU.
 
 ## Run NOVA
 
-1. Open the existing Colab notebook.
-2. Keep Google Drive mounted, or run the first line below to mount it.
-3. Run this single cell:
+1. In Colab, select **Runtime → Change runtime type → T4 GPU**.
+2. Mount Google Drive if it is not already mounted.
+3. Run this cell:
 
 ```python
 from google.colab import drive; drive.mount("/content/drive")
@@ -14,18 +14,22 @@ from google.colab import drive; drive.mount("/content/drive")
 !python /content/nova-video-ai/colab/run_nova.py
 ```
 
-The script asks for the Agnes API key using a hidden password-style prompt. Paste the key there; it is not printed, saved in the repository, or written to a file. Never paste the key into a notebook code cell or GitHub file.
+No Agnes API key or paid API is used.
 
-## Cloud video engine
+## Local video engine
 
-- Provider: Agnes AI API.
-- Model: `agnes-video-2.5-flash`.
-- First preset: text-to-video, 5 seconds, 720P, 16:9.
+- Video pipeline: AnimateDiff with Stable Diffusion 1.5.
+- Motion adapter: `guoyww/animatediff-motion-adapter-v1-5-2`.
+- Base checkpoint: `Lykon/dreamshaper-8`.
+- First preset: 512×512, 16 frames, 8 inference steps, 8 FPS.
 - Output: `MyDrive/NOVA_VIDEO_AI/outputs/NOVA_video_pertama.mp4`.
-- Generation runs on the provider's cloud, not on the Colab GPU. The old Wan2.1 checkpoint is left untouched in the Colab runtime.
 
-## Cost and availability
+The runner enables VAE slicing/tiling, attention slicing, and model CPU offload to reduce GPU memory use. This can make generation slower. A T4 run is not guaranteed: Colab RAM, VRAM, session limits, and package compatibility can still cause failures.
 
-The Flash model has been listed as a limited-time free/promotion model in public model references. This can change. Check the model and quota shown in your Agnes account before submitting. The script does not switch to a paid model or automatically upgrade anything. Shared free queues can be busy or reject requests, and usage limits may apply.
+The first run installs Python packages and downloads several GB of model files. Downloads are cached in the temporary Colab runtime, so they may need to be repeated after a runtime reset. No model files are written to this GitHub repository.
 
-Do not share your API key. If it is exposed, revoke it in the provider dashboard and create a new one.
+## Cost and privacy
+
+The code uses open model files and the Colab GPU. It does not call Agnes, use a paid video API, or automatically upgrade to a paid service. Colab itself may impose free-tier usage limits.
+
+Generated MP4 files are saved to Google Drive at the path above.
