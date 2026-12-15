@@ -49,7 +49,19 @@ def main() -> None:
     if not requirements.exists():
         raise RuntimeError("Repositori Wan2.1 tidak lengkap: requirements.txt tidak ditemukan.")
 
-    run([sys.executable, "-m", "pip", "install", "-r", str(requirements)])
+    # Wan's official requirements include flash_attn, which often needs a
+    # CUDA/C++ source build and is not required here: Wan2.1 has a PyTorch
+    # scaled_dot_product_attention fallback when FlashAttention is absent.
+    # Keep Colab's preinstalled torch/torchvision; do not trigger a huge reinstall.
+    skipped = {"flash_attn", "gradio", "dashscope", "torch", "torchvision"}
+    install_lines = []
+    for line in requirements.read_text(encoding="utf-8").splitlines():
+        package = line.strip().split(";", 1)[0].split(">", 1)[0].split("=", 1)[0].split("<", 1)[0].strip()
+        if line.strip() and not line.lstrip().startswith("#") and package not in skipped:
+            install_lines.append(line)
+    filtered_requirements = WORK / "nova_wan_requirements.txt"
+    filtered_requirements.write_text("\\n".join(install_lines) + "\\n", encoding="utf-8")
+    run([sys.executable, "-m", "pip", "install", "-r", str(filtered_requirements)])
     run([sys.executable, "-m", "pip", "install", "-U", "huggingface_hub"])
 
     if not (MODEL_DIR / "config.json").exists():
