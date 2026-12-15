@@ -18,7 +18,8 @@ Wait for the model to load and open the temporary Gradio link printed by Colab. 
 ## Current text-to-video controls
 
 - Free-form text prompt describing subject, action, setting, mood, lighting, and camera movement.
-- Prompt style guidance: free prompt, Stickman 2D, Cartoon 2D, Anime, Cinematic Fantasy.
+- Prompt style guidance: free prompt, Stickman 2D, Cartoon 2D, Anime, Cinematic Fantasy, and 3D CGI-style animation.
+- The 3D option guides the diffusion model toward a 3D-rendered look; it does not create editable 3D geometry or guarantee true 3D consistency.
 - Aspect ratio presets: landscape 16:9, portrait 9:16, square 1:1.
 - Inference steps: 16, 20, or 25.
 - Seed value to reproduce the same random starting variation.
