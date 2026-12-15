@@ -123,7 +123,7 @@ def build_audio(project_path, output_dir, voice="id", rate=155, gap=0.25):
                 silence_frames = int(params.framerate * gap)
                 with wave.open(str(silence_path), "wb") as silence:
                     silence.setparams(params._replace(nframes=0))
-                    silence.writeframes(b"\\x00" * silence_frames * params.nchannels * params.sampwidth)
+                    silence.writeframes(b"\x00" * silence_frames * params.nchannels * params.sampwidth)
                 concat_rows.append(silence_path)
                 cursor += gap
 
