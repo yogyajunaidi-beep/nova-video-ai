@@ -18,3 +18,14 @@ def test_collect_narration_and_character_dialogue():
 
 def test_srt_timestamp_rounding():
     assert srt_timestamp(61.234) == "00:01:01,234"
+
+
+def test_scene_dialogue_balloons_use_character_speaker():
+    project = {"adegan": [{
+        "narasi": "Pembuka.",
+        "tokoh": [{"id": "hero", "bicara": "Jangan diulang."}],
+        "balon": [{"oleh": "hero", "teks": "Ayo pergi!"}]
+    }]}
+    rows = collect_utterances(project)
+    assert [row["text"] for row in rows] == ["Pembuka.", "Ayo pergi!"]
+    assert rows[1]["speaker"] == "hero"
