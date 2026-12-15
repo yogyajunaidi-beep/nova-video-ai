@@ -23,6 +23,8 @@ def collect_utterances(project):
             items.append({"speaker": "Narator", "text": narration, "voice": "narrator"})
         cast = scene.get("tokoh", [])
         actor_ids = []
+        balloons = scene.get("balon", [])
+        has_balloons = isinstance(balloons, list) and bool(balloons)
         if isinstance(cast, list):
             actor_ids = [str(a.get("id", f"tokoh_{i}")) for i, a in enumerate(cast, 1)
                          if isinstance(a, dict)]
@@ -31,7 +33,7 @@ def collect_utterances(project):
             for actor_index, actor in enumerate(cast, 1):
                 if not isinstance(actor, dict):
                     continue
-                dialogue = actor.get("bicara", "")
+                dialogue = "" if has_balloons else actor.get("bicara", "")
                 if isinstance(dialogue, dict):
                     dialogue = dialogue.get("teks", dialogue.get("text", ""))
                 dialogue = str(dialogue).strip() if dialogue else ""
@@ -44,8 +46,7 @@ def collect_utterances(project):
                     })
         # The source story format also supports scene-level dialogue balloons.
         # Use them when present; otherwise actor.bicara remains the fallback.
-        balloons = scene.get("balon", [])
-        if isinstance(balloons, list) and balloons:
+        if has_balloons:
             for balloon_index, balloon in enumerate(balloons, 1):
                 if not isinstance(balloon, dict):
                     continue
