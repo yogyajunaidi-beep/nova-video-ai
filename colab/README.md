@@ -20,7 +20,8 @@ The runner, installation steps, model download, generation command, and output c
 ## First engine and limits
 
 - Initial engine: Wan2.1 T2V-1.3B, text-to-video, 480p.
-- Intended first runtime: free Colab NVIDIA T4 with model offload and T5 CPU.
+- First low-memory attempt: 9 frames and 8 sampling steps, with model offload and T5 on CPU.
+- If the Wan repository is already present in the active Colab runtime, the runner skips reinstalling its dependencies and reuses the downloaded checkpoint.
 - Image-to-video is not enabled in this first setup.
 - Free Colab GPU availability and session duration are limited. This is not always-on hosting.
 - The model download is several gigabytes and may take time.
