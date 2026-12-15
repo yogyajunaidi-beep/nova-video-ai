@@ -25,7 +25,7 @@ jobs:
       - name: Install Blender
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender
+          sudo apt-get install -y blender ffmpeg
       - name: Render short two-character scene
         run: |
           blender --background --threads 2 --python colab/blender_story.py -- --project tests/blender_smoke.json --out /tmp/nova-smoke
