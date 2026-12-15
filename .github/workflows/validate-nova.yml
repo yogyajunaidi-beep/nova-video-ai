@@ -22,10 +22,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Install Blender
+      - name: Install Blender and headless graphics libraries
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender ffmpeg
+          sudo apt-get install -y blender ffmpeg libegl1 libgl1 libxrender1 libxext6
       - name: Render short two-character scene
         run: |
           blender --background --threads 2 --python colab/blender_story.py -- --project tests/blender_smoke.json --out /tmp/nova-smoke
