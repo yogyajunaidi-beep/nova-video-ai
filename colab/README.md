@@ -1,42 +1,49 @@
-# NOVA VIDEO AI — Text to Video
+# NOVA VIDEO AI — CPU Edition (3D Stickman)
 
-NOVA is focused on **text-to-video generation**. GitHub stores the source code; Google Colab provides a temporary GPU runtime.
+NOVA CPU Edition is a **procedural 3D stickman text-to-animation renderer**. It runs on a Colab CPU session and does not download a neural video model or require a GPU/API key.
 
-## Start NOVA with one Colab cell
+## Start in one Colab cell
 
-Open Google Colab, select **Runtime → Change runtime type → T4 GPU** if available, then run:
+Open a new Google Colab notebook, keep the runtime on **CPU** (do not select GPU), then paste and run this single cell:
 
 ```python
 from google.colab import drive
 drive.mount("/content/drive")
+
 !if [ -d /content/nova-video-ai/.git ]; then git -C /content/nova-video-ai pull origin main; else git clone https://github.com/yogyajunaidi-beep/nova-video-ai.git /content/nova-video-ai; fi
-!python /content/nova-video-ai/colab/app.py
+!pip -q install matplotlib numpy imageio-ffmpeg ipywidgets
+
+import sys
+sys.path.insert(0, "/content/nova-video-ai/colab")
+from cpu_app import build_ui
+build_ui()
 ```
 
-Wait for the model to load and open the temporary Gradio link printed by Colab. For each video, enter a prompt and choose the available settings in the web interface. No source-code editing is needed for normal use.
+After the cell finishes, use the NOVA panel: enter a prompt, choose duration and quality, then tap **Buat Animasi 3D**. The MP4 is saved in Google Drive at `MyDrive/NOVA_VIDEO_AI/outputs/`.
 
-## Current text-to-video controls
+## Supported motion words
 
-- Free-form text prompt describing subject, action, setting, mood, lighting, and camera movement.
-- Prompt style guidance: free prompt, Stickman 2D, Cartoon 2D, Anime, Cinematic Fantasy, and 3D CGI-style animation.
-- The 3D option guides the 2D diffusion video model toward a 3D-rendered appearance; it does not create editable 3D geometry or guarantee true 3D consistency.
-- Aspect ratio presets: landscape 16:9, portrait 9:16, square 1:1.
-- Inference steps: 16, 20, or 25.
-- Seed value to reproduce the same random starting variation.
-- Unique MP4 filenames, displayed output, and recent generation history.
-- Automatic Google Drive storage at `MyDrive/NOVA_VIDEO_AI/outputs/`.
+The first version recognizes these action families in Indonesian and English:
+- Walk / berjalan
+- Run / berlari
+- Wave / melambai
+- Jump / melompat
+- Dance / menari
+- Sit / duduk
+- Other prompts produce an idle standing pose.
 
-## Engine and known limits
+## Important distinction
 
-- Engine: AnimateDiff motion adapter + Stable Diffusion 1.5.
-- Current clip length: 16 frames at 8 FPS (about 2 seconds).
-- Current image dimensions: 512×512, 576×320, or 320×576 depending on selected ratio.
-- The style options guide the text prompt; they do not guarantee the visual style.
-- Motion and prompt adherence are experimental. This is not yet a high-fidelity universal video model.
-- Longer duration and higher resolution are not enabled because they may exceed free GPU memory.
-- First run installs dependencies and downloads model files; it can take a while.
-- GPU availability, RAM/VRAM, usage quotas, and session timeout are controlled by Colab. A T4 is not guaranteed.
-- The Gradio link is temporary and accessible to anyone who has it. Do not enter private information.
-- No paid video API, paid server, Agnes key, or automatic paid fallback is used.
+This CPU edition is **not neural text-to-video**. It is a lightweight procedural 3D stickman renderer that interprets action keywords from the prompt and creates a 3D skeletal animation. It is designed to run without GPU and without paid services. It does not yet generate arbitrary characters, realistic environments, complex object interactions, or unrestricted motion from natural language. The current background is a simple studio floor.
 
-Only features listed as implemented above should be considered available. Text-to-video quality and reliability must be evaluated with real generated clips before being called production-ready.
+## Current limits
+
+- Duration: 2–8 seconds.
+- Output: MP4, 12 FPS.
+- Character: one stylized 3D stickman.
+- Prompt interpretation: a fixed set of supported action keywords.
+- CPU rendering time depends on the Colab CPU allocation and selected quality.
+- Colab free sessions can disconnect or have resource limits; save completed MP4s in Drive.
+- No paid API, paid server, secret key, GPU, or automatic paid fallback is used.
+
+The previous GPU diffusion app remains in `colab/app.py`; use `colab/cpu_app.py` for this CPU edition.
