@@ -1,35 +1,29 @@
 # NOVA VIDEO AI — Google Colab
 
-GitHub is the source of truth for NOVA code. Colab runs the local video model on its assigned GPU.
+GitHub stores the source code; Google Colab runs the video model on its temporary GPU session.
 
-## Run NOVA
+## Open the NOVA prompt interface
 
-1. In Colab, select **Runtime → Change runtime type → T4 GPU**.
-2. Mount Google Drive if it is not already mounted.
-3. Run this cell:
+1. Open the NOVA notebook/runtime in Google Colab and choose **Runtime → Change runtime type → T4 GPU** (if available).
+2. Run this single cell:
 
 ```python
-from google.colab import drive; drive.mount("/content/drive")
+from google.colab import drive
+drive.mount("/content/drive")
 !git -C /content/nova-video-ai pull origin main
-!python /content/nova-video-ai/colab/run_nova.py
+!python /content/nova-video-ai/colab/app.py
 ```
 
-No Agnes API key or paid API is used.
+3. Wait for the model to load. Open the Gradio public link printed by Colab.
+4. Enter a prompt, choose a visual style, and tap **Buat Video**.
+5. The MP4 is saved in Google Drive at `MyDrive/NOVA_VIDEO_AI/outputs/NOVA_video_terbaru.mp4`.
 
-## Local video engine
+## Current limitations
 
-- Video pipeline: AnimateDiff with Stable Diffusion 1.5.
-- Motion adapter: `guoyww/animatediff-motion-adapter-v1-5-2`.
-- Base checkpoint: `Lykon/dreamshaper-8`.
-- First preset: 512×512, 16 frames, 8 inference steps, 8 FPS.
-- Output: `MyDrive/NOVA_VIDEO_AI/outputs/NOVA_video_pertama.mp4`.
-
-The runner enables VAE slicing/tiling, attention slicing, and model CPU offload to reduce GPU memory use. This can make generation slower. A T4 run is not guaranteed: Colab RAM, VRAM, session limits, and package compatibility can still cause failures.
-
-The first run installs Python packages and downloads several GB of model files. Downloads are cached in the temporary Colab runtime, so they may need to be repeated after a runtime reset. No model files are written to this GitHub repository.
-
-## Cost and privacy
-
-The code uses open model files and the Colab GPU. It does not call Agnes, use a paid video API, or automatically upgrade to a paid service. Colab itself may impose free-tier usage limits.
-
-Generated MP4 files are saved to Google Drive at the path above.
+- This first interface uses AnimateDiff + Stable Diffusion 1.5. It is an experimental short-clip generator, not a universal high-fidelity video model.
+- Output is 512×512, 16 frames (about 2 seconds), 8 FPS.
+- The model may interpret prompts imperfectly; style selection is prompt guidance, not a guarantee.
+- Initial setup downloads model files and installs packages. This can take time.
+- The Gradio link and GPU are temporary and only work while the Colab session is alive. Free Colab usage, RAM, VRAM, and session limits apply.
+- No paid video API, Agnes API key, or automatic paid fallback is used.
+- The share link can be opened by anyone who has it; do not enter private or sensitive information.
