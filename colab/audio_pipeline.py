@@ -22,7 +22,12 @@ def collect_utterances(project):
         if narration:
             items.append({"speaker": "Narator", "text": narration, "voice": "narrator"})
         cast = scene.get("tokoh", [])
+        actor_ids = []
         if isinstance(cast, list):
+            actor_ids = [str(a.get("id", f"tokoh_{i}")) for i, a in enumerate(cast, 1)
+                         if isinstance(a, dict)]
+            actor_voice = {actor_id: f"character_{i}" for i, actor_id in
+                           enumerate(dict.fromkeys(actor_ids), 1)}
             for actor_index, actor in enumerate(cast, 1):
                 if not isinstance(actor, dict):
                     continue
@@ -35,8 +40,21 @@ def collect_utterances(project):
                     items.append({
                         "speaker": actor_id,
                         "text": dialogue,
-                        "voice": f"character_{actor_index}",
+                        "voice": actor_voice[actor_id],
                     })
+        # The source story format also supports scene-level dialogue balloons.
+        # Use them when present; otherwise actor.bicara remains the fallback.
+        balloons = scene.get("balon", [])
+        if isinstance(balloons, list) and balloons:
+            for balloon_index, balloon in enumerate(balloons, 1):
+                if not isinstance(balloon, dict):
+                    continue
+                text = str(balloon.get("teks", "")).strip()
+                if not text:
+                    continue
+                speaker_id = str(balloon.get("oleh", "Narator"))
+                voice = actor_voice.get(speaker_id, "character_1")
+                items.append({"speaker": speaker_id, "text": text, "voice": voice})
     return items
 
 
@@ -102,7 +120,7 @@ def build_audio(project_path, output_dir, voice="id", rate=155, gap=0.25):
                     params = source.getparams()
                 silence_frames = int(params.framerate * gap)
                 with wave.open(str(silence_path), "wb") as silence:
-                    silence.setparams(params)
+                    silence.setparams(params._replace(nframes=0))
                     silence.writeframes(b"\\x00" * silence_frames * params.nchannels * params.sampwidth)
                 concat_rows.append(silence_path)
                 cursor += gap
