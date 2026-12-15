@@ -1,9 +1,15 @@
 """Generate a short local NOVA video with AnimateDiff on a Colab GPU."""
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
 from pathlib import Path
+
+# AnimateDiff uses PyTorch. Prevent Transformers from importing the unrelated
+# TensorFlow backend, which can fail in Colab's preinstalled TF/ml_dtypes stack.
+os.environ["USE_TF"] = "0"
+os.environ["USE_FLAX"] = "0"
 
 OUTPUT_DIR = Path("/content/drive/MyDrive/NOVA_VIDEO_AI/outputs")
 OUTPUT_FILE = OUTPUT_DIR / "NOVA_video_pertama.mp4"
@@ -61,7 +67,6 @@ def main() -> None:
     print(f"[NOVA] GPU terdeteksi: {torch.cuda.get_device_name(0)}", flush=True)
     install_dependencies()
 
-    # Import only after installing the pinned compatible packages.
     from diffusers import AnimateDiffPipeline, DDIMScheduler, MotionAdapter
     from diffusers.utils import export_to_video
 
