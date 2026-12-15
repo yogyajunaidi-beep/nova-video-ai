@@ -33,7 +33,7 @@ os.system("pip install -r requirements.txt")
 os.system('pip install "huggingface_hub[cli]"')
 
 # Download the official 1.3B text-to-video checkpoint.
-if not (MODEL_DIR / "google" ).exists():
+if not (MODEL_DIR / "config.json").exists():
     os.system(
         'huggingface-cli download Wan-AI/Wan2.1-T2V-1.3B '
         '--local-dir /content/Wan2.1-T2V-1.3B'
