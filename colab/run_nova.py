@@ -1,9 +1,4 @@
-"""Generate a short local NOVA video with AnimateDiff on a Colab GPU.
-
-No API key or paid service is required. First run installs the inference libraries.
-The initial model download is several GB and may need to be repeated after a
-Colab runtime reset because the model cache is kept on the temporary runtime.
-"""
+"""Generate a short local NOVA video with AnimateDiff on a Colab GPU."""
 from __future__ import annotations
 
 import subprocess
@@ -15,33 +10,29 @@ OUTPUT_FILE = OUTPUT_DIR / "NOVA_video_pertama.mp4"
 MODEL_ID = "Lykon/dreamshaper-8"
 MOTION_ID = "guoyww/animatediff-motion-adapter-v1-5-2"
 
-# Conservative first-generation preset for a 15 GB Tesla T4.
 PROMPT = (
     "A cute red sailboat moving slowly across a calm ocean at golden hour, "
     "gentle waves, warm sunlight, colorful stylized 3D animation, "
     "smooth motion, beautiful composition"
 )
 NEGATIVE_PROMPT = "low quality, blurry, distorted, flicker, watermark, text"
-WIDTH = 512
-HEIGHT = 512
-FRAMES = 16
-STEPS = 8
-FPS = 8
+WIDTH, HEIGHT = 512, 512
+FRAMES, STEPS, FPS = 16, 8, 8
 SEED = 42
 
 
 def install_dependencies() -> None:
-    print("[NOVA] Menyiapkan pustaka video (hanya jika belum tersedia)...", flush=True)
+    """Use wheels compatible with Colab's Python 3.13; never compile tokenizers."""
+    print(f"[NOVA] Python: {sys.version.split()[0]}", flush=True)
+    print("[NOVA] Memasang versi pustaka yang kompatibel...", flush=True)
     subprocess.check_call(
         [
-            sys.executable,
-            "-m",
-            "pip",
-            "install",
-            "-q",
-            "diffusers==0.30.3",
-            "transformers==4.44.2",
-            "accelerate==0.34.2",
+            sys.executable, "-m", "pip", "install", "-q",
+            "--only-binary=tokenizers",
+            "diffusers==0.33.1",
+            "transformers==4.51.3",
+            "tokenizers==0.21.1",
+            "accelerate==1.6.0",
             "safetensors",
             "imageio",
             "imageio-ffmpeg",
@@ -58,34 +49,33 @@ def main() -> None:
     try:
         import torch
     except ImportError:
-        install_dependencies()
-        import torch
+        raise RuntimeError(
+            "PyTorch tidak ditemukan di runtime Colab. Buat runtime T4 GPU baru lalu jalankan ulang."
+        ) from None
 
     if not torch.cuda.is_available():
         raise RuntimeError(
             "GPU tidak aktif. Di Colab pilih Runtime > Change runtime type > T4 GPU."
         )
 
-    gpu_name = torch.cuda.get_device_name(0)
-    print(f"[NOVA] GPU terdeteksi: {gpu_name}", flush=True)
-    print("[NOVA] Mode lokal gratis: AnimateDiff + Stable Diffusion 1.5.", flush=True)
-
+    print(f"[NOVA] GPU terdeteksi: {torch.cuda.get_device_name(0)}", flush=True)
     install_dependencies()
 
+    # Import only after installing the pinned compatible packages.
     from diffusers import AnimateDiffPipeline, DDIMScheduler, MotionAdapter
     from diffusers.utils import export_to_video
 
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     torch.cuda.empty_cache()
 
-    print("[NOVA] Mengunduh/memuat motion adapter (sekitar 1.8 GB fp16)...", flush=True)
+    print("[NOVA] Memuat motion adapter...", flush=True)
     adapter = MotionAdapter.from_pretrained(
         MOTION_ID,
         torch_dtype=torch.float16,
         variant="fp16",
     )
 
-    print("[NOVA] Mengunduh/memuat model gambar dasar...", flush=True)
+    print("[NOVA] Memuat model Stable Diffusion 1.5...", flush=True)
     pipe = AnimateDiffPipeline.from_pretrained(
         MODEL_ID,
         motion_adapter=adapter,
@@ -101,16 +91,13 @@ def main() -> None:
         beta_schedule="linear",
         steps_offset=1,
     )
-
-    # Keep most weights in system RAM and move active modules to the T4 as needed.
     pipe.enable_vae_slicing()
     pipe.enable_vae_tiling()
     pipe.enable_model_cpu_offload()
     pipe.enable_attention_slicing("max")
 
     print(
-        f"[NOVA] Membuat video {WIDTH}x{HEIGHT}, {FRAMES} frame, {STEPS} langkah. "
-        "Proses dapat memakan waktu cukup lama.",
+        f"[NOVA] Generasi lokal {WIDTH}x{HEIGHT}, {FRAMES} frame, {STEPS} langkah...",
         flush=True,
     )
     with torch.inference_mode():
@@ -125,9 +112,7 @@ def main() -> None:
             generator=torch.Generator(device="cpu").manual_seed(SEED),
         )
 
-    frames = result.frames[0]
-    export_to_video(frames, str(OUTPUT_FILE), fps=FPS)
-
+    export_to_video(result.frames[0], str(OUTPUT_FILE), fps=FPS)
     if not OUTPUT_FILE.exists() or OUTPUT_FILE.stat().st_size < 1024:
         raise RuntimeError("Video tidak berhasil disimpan atau file hasil terlalu kecil.")
 
