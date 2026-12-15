@@ -197,7 +197,7 @@ def make_story_props(scene_spec, idx):
             ob=bpy.context.object; ob.name="StoryProp_"+kind+"_"+str(idx)+"_"+str(j)
             ob.dimensions=(scale*1.4,scale*.35,scale*1.8); ob.data.materials.append(mat)
 
-def animate_actor(rig, action, start, end, fps):
+def animate_actor(rig, action, start, end, fps, expression='netral'):
     pb=rig.pose.bones
     for name in ("arm.L","arm.R","leg.L","leg.R","head"):
         pb[name].rotation_mode='XYZ'
@@ -225,6 +225,30 @@ def animate_actor(rig, action, start, end, fps):
         pb["arm.L"].rotation_euler[1]=.9; pb["arm.R"].rotation_euler[1]=-.9
         pb["arm.L"].keyframe_insert("rotation_euler",frame=start)
         pb["arm.R"].keyframe_insert("rotation_euler",frame=start)
+
+    # Emotion is conveyed through head tilt and body language.
+    emotion=str(expression or 'netral').lower()
+    head=pb['head']
+    emotion_pose={
+        'senang': (0.12,-0.10,-0.08), 'gembira': (0.12,-0.10,-0.08),
+        'sedih': (-0.22,0.12,0.04), 'marah': (0.04,0.0,0.18),
+        'takut': (-0.16,-0.08,-0.12), 'terkejut': (0.18,0.0,0.0),
+        'kaget': (0.18,0.0,0.0), 'bingung': (0.0,0.0,0.22),
+        'netral': (0.0,0.0,0.0)
+    }
+    head.rotation_euler=emotion_pose.get(emotion,(0.0,0.0,0.0))
+    head.keyframe_insert('rotation_euler',frame=start)
+    head.keyframe_insert('rotation_euler',frame=end)
+    if emotion in ('senang','gembira'):
+        for name,angle in (('arm.L',-.35),('arm.R',.35)):
+            pb[name].rotation_euler[1]=angle
+            pb[name].keyframe_insert('rotation_euler',frame=start)
+            pb[name].keyframe_insert('rotation_euler',frame=end)
+    elif emotion in ('sedih','takut'):
+        for name,angle in (('arm.L',.25),('arm.R',-.25)):
+            pb[name].rotation_euler[1]=angle
+            pb[name].keyframe_insert('rotation_euler',frame=start)
+            pb[name].keyframe_insert('rotation_euler',frame=end)
 
 def scene_actor_specs(scene_spec):
     """Read every character instance in the source project's scene.tokoh list."""
@@ -352,7 +376,7 @@ def main():
             rig.keyframe_insert("location",frame=start)
             rig.location=(actor_x+.35,0,0)
             rig.keyframe_insert("location",frame=end)
-            animate_actor(rig,scene_action(sc,actor),start,end,fps)
+            animate_actor(rig,scene_action(sc,actor),start,end,fps,actor.get('ekspresi',actor.get('emosi',sc.get('emosi','netral'))))
         camera_x,camera_z=camera_settings(sc)
         cam.location=(camera_x,-10,camera_z)
         cam.rotation_euler=(Vector((float(sc.get("kamera_x",0)),0,1.25))-cam.location).to_track_quat("-Z","Y").to_euler()
