@@ -15,4 +15,18 @@ jobs:
       - name: Compile Blender renderer source
         run: python -m py_compile colab/blender_story.py
       - name: Validate sample project JSON
-        run: python -m json.tool colab/sample_project.json > /dev/null
+        run: |
+          python -m json.tool colab/sample_project.json > /dev/null
+          python -m json.tool tests/blender_smoke.json > /dev/null
+  blender-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Blender
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender
+      - name: Render short two-character scene
+        run: |
+          blender --background --threads 2 --python colab/blender_story.py -- --project tests/blender_smoke.json --out /tmp/nova-smoke
+          test -s /tmp/nova-smoke/NOVA_Smoke_Test.mp4
