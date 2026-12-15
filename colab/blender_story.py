@@ -226,6 +226,23 @@ def animate_actor(rig, action, start, end, fps, expression='netral'):
         pb["arm.L"].keyframe_insert("rotation_euler",frame=start)
         pb["arm.R"].keyframe_insert("rotation_euler",frame=start)
 
+    elif action in ("tunjuk","tunjuk_kiri","tunjuk_atas","jempol","sorak","angkat_tangan","pinggang","silang","ide","mikir","hormat","membungkuk","duduk","tidur","peregangan","garuk","tepuk"):
+        poses={
+            "tunjuk": ((-.15,-1.15),(.0,.0)), "tunjuk_kiri": ((-.15,1.15),(.0,.0)),
+            "tunjuk_atas": ((-.95,-.25),(.0,.0)), "jempol": ((-.2,-.75),(.0,.0)),
+            "sorak": ((-.9,.9),(.0,.0)), "angkat_tangan": ((-.85,.85),(.0,.0)),
+            "pinggang": ((.25,-.25),(.0,.0)), "silang": ((1.15,-1.15),(.0,.0)),
+            "ide": ((-.45,.15),(.0,.0)), "mikir": ((-.45,.15),(.0,.0)),
+            "hormat": ((-.9,.0),(.0,.0)), "membungkuk": ((.15,-.15),(.0,.0)),
+            "duduk": ((.0,.0),(.0,.0)), "tidur": ((.15,.15),(.0,.0)),
+            "peregangan": ((-1.1,1.1),(.0,.0)), "garuk": ((-.75,.0),(.0,.0)),
+            "tepuk": ((-.7,.7),(.0,.0))
+        }
+        arms,legs=poses[action]
+        for name,angle in (("arm.L",arms[0]),("arm.R",arms[1])):
+            pb[name].rotation_euler[1]=angle
+            pb[name].keyframe_insert("rotation_euler",frame=start)
+            pb[name].keyframe_insert("rotation_euler",frame=end)
     # Emotion is conveyed through head tilt and body language.
     emotion=str(expression or 'netral').lower()
     head=pb['head']
@@ -289,6 +306,13 @@ def scene_action(scene_spec, actor):
         "menari": ("menari", "joget"),
         "melompat": ("lompat", "melompat"),
         "kaget": ("kaget", "terkejut"),
+        "tunjuk_kiri": ("tunjuk_kiri",), "tunjuk_atas": ("tunjuk_atas",),
+        "tunjuk": ("tunjuk",), "jempol": ("jempol",), "sorak": ("sorak",),
+        "angkat_tangan": ("angkat_tangan",), "pinggang": ("pinggang",),
+        "silang": ("silang",), "ide": ("ide",), "mikir": ("mikir",),
+        "hormat": ("hormat",), "membungkuk": ("membungkuk",),
+        "duduk": ("duduk",), "tidur": ("tidur",), "peregangan": ("peregangan",),
+        "garuk": ("garuk",), "tepuk": ("tepuk",)
     }
     for action, words in aliases.items():
         if any(word in text for word in words):
