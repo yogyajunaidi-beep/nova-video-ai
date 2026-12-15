@@ -22,9 +22,9 @@ import ipywidgets as widgets
 from IPython.display import display, Video, clear_output
 
 OUTPUT_DIR = Path("/content/drive/MyDrive/NOVA_VIDEO_AI/outputs")
-FPS = 12
-DURATION = 4
-FRAMES = FPS * DURATION
+DEFAULT_FPS = 30
+DEFAULT_DURATION = 10
+MAX_DURATION = 60
 
 # Skeleton joint names and connections. Coordinates are in a 3D world.
 BONES = [
@@ -52,7 +52,7 @@ def detect_action(prompt: str) -> str:
     return "idle"
 
 def pose(t: float, action: str):
-    """Return a dictionary of 3D joint positions for normalized time t."""
+    """Return a deterministic 3D stickman pose at elapsed time t (seconds)."""
     w = 2 * math.pi * t
     stride = math.sin(w)
     bounce = 0.0
@@ -76,7 +76,7 @@ def pose(t: float, action: str):
         arm_l = (0.0, 0.08)
         turn = 0.12
     elif action == "jump":
-        bounce = max(0.0, math.sin(math.pi * (t % 1.0))) * 0.75
+        bounce = max(0.0, math.sin(math.pi * (t % 1.2) / 1.2)) * 0.75
         arm_l = (0.0, -0.75)
         arm_r = (0.0, 0.75)
         leg_l, leg_r = -0.22, 0.22
@@ -135,17 +135,17 @@ def pose(t: float, action: str):
         points[key] = np.array([ca*x - sa*z, y, sa*x + ca*z])
     return points
 
-def render_video(prompt: str, background: str = "Studio putih", seconds: int = 4, quality: str = "Standar"):
+def render_video(prompt: str, background: str = "Studio putih", seconds: int = 10, fps: int = 30, quality: str = "Standar"):
     prompt = (prompt or "").strip()
     if len(prompt) < 3:
         raise ValueError("Prompt harus berisi minimal 3 karakter.")
     action = detect_action(prompt)
     seconds = int(seconds)
-    frames = max(24, min(96, FPS * seconds))
+    fps = int(fps)\n    if fps not in (30, 60):\n        raise ValueError("FPS hanya tersedia 30 atau 60.")\n    if not 2 <= seconds <= MAX_DURATION:\n        raise ValueError("Durasi harus antara 2 sampai 60 detik.")\n    frames = fps * seconds
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
     target = OUTPUT_DIR / f"NOVA_CPU_3D_{stamp}.mp4"
-    dpi = 90 if quality == "Standar" else 120
+    dpi = 72 if quality == "Standar" else 90
 
     fig = plt.figure(figsize=(8, 6), dpi=dpi)
     ax = fig.add_subplot(111, projection="3d")
@@ -170,7 +170,7 @@ def render_video(prompt: str, background: str = "Studio putih", seconds: int = 4
     caption = ax.text2D(0.04, 0.92, f"Aksi: {action.upper()}", transform=ax.transAxes, fontsize=10)
 
     def update(i):
-        p = pose(i / frames, action)
+        p = pose(i / fps, action)
         for line, (a, b) in zip(lines, BONES):
             seg = np.vstack([p[a], p[b]])
             line.set_data(seg[:, 0], seg[:, 1])
@@ -182,8 +182,8 @@ def render_video(prompt: str, background: str = "Studio putih", seconds: int = 4
         head_artist._offsets3d = ([h[0]], [h[1]], [h[2]])
         return lines + [joints, head_artist, caption]
 
-    anim = FuncAnimation(fig, update, frames=frames, interval=1000/FPS, blit=False)
-    anim.save(str(target), writer=FFMpegWriter(fps=FPS, bitrate=1800 if quality == "Standar" else 2600))
+    anim = FuncAnimation(fig, update, frames=frames, interval=1000/fps, blit=False)
+    anim.save(str(target), writer=FFMpegWriter(fps=fps, bitrate=1800 if quality == "Standar" else 2600))
     plt.close(fig)
     return target, action
 
@@ -198,7 +198,7 @@ def build_ui():
         options=["Studio putih"], value="Studio putih",
         description="Latar:",
     )
-    seconds = widgets.IntSlider(value=4, min=2, max=8, step=1, description="Durasi (dtk):")
+    seconds = widgets.IntSlider(value=10, min=2, max=60, step=1, description="Durasi (dtk):")\n    fps = widgets.Dropdown(options=[30, 60], value=30, description="FPS:")
     quality = widgets.Dropdown(options=["Standar", "Tinggi"], value="Standar", description="Kualitas:")
     button = widgets.Button(description="🎬 Buat Animasi 3D", button_style="success", icon="video")
     status = widgets.HTML(value="<i>Siap. Pilih aksi dalam prompt lalu tekan Buat Animasi 3D.</i>")
@@ -210,7 +210,7 @@ def build_ui():
         with output:
             clear_output(wait=True)
         try:
-            path, action = render_video(prompt.value, background.value, seconds.value, quality.value)
+            path, action = render_video(prompt.value, background.value, seconds.value, fps.value, quality.value)
             status.value = f"<b>Selesai!</b> Aksi terdeteksi: {action}. Video tersimpan di Google Drive."
             with output:
                 display(Video(str(path), embed=True, width=640))
@@ -222,8 +222,8 @@ def build_ui():
 
     button.on_click(on_click)
     display(widgets.VBox([
-        widgets.HTML("<h2>✨ NOVA VIDEO AI — CPU EDITION</h2><p>Text-to-3D-stickman animation • Gratis • Tanpa GPU</p>"),
-        prompt, widgets.HBox([background, seconds, quality]), button, status, output,
+        widgets.HTML("<h2>✨ NOVA VIDEO AI — CPU EDITION</h2><p>Animasi procedural 3D stickman • CPU • Durasi hingga 60 detik • 30/60 FPS</p>"),
+        prompt, widgets.HBox([background, seconds, fps, quality]), button, status, output,
     ]))
 
-print("NOVA CPU 3D Stickman siap. Jalankan build_ui() untuk membuka panel.")
+print("NOVA CPU 3D Stickman siap. Target: durasi 2–60 detik, 30/60 FPS. Render 60 FPS/60 detik dapat memerlukan waktu CPU yang sangat lama. Jalankan build_ui() untuk membuka panel.")
