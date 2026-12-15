@@ -1,121 +1,131 @@
-"""Run NOVA's first Wan2.1 text-to-video generation in Google Colab.
+"""Generate a short NOVA video through Agnes AI cloud API.
 
-This script is intentionally centralized in GitHub so users do not need to
-paste or edit long Python fragments in notebook cells.
+The API key is requested with getpass and is never written to disk or logs.
 """
 from __future__ import annotations
 
+import getpass
+import json
 import os
-import shutil
-import subprocess
-import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
 from pathlib import Path
 
-WORK = Path("/content")
-WAN_DIR = WORK / "Wan2.1"
-MODEL_DIR = WORK / "Wan2.1-T2V-1.3B"
+API_ROOT = "https://apihub.agnes-ai.com"
+MODEL = "agnes-video-2.5-flash"
 OUTPUT_DIR = Path("/content/drive/MyDrive/NOVA_VIDEO_AI/outputs")
 OUTPUT_FILE = OUTPUT_DIR / "NOVA_video_pertama.mp4"
-
 PROMPT = (
     "A cinematic red sailboat moving slowly across a calm ocean at golden hour, "
-    "realistic water reflections, smooth camera movement"
+    "realistic water reflections, gentle waves, smooth camera movement, "
+    "beautiful natural lighting"
 )
 
 
-def run(args: list[str], cwd: Path | None = None) -> None:
-    print("\n[NOVA] Running:", " ".join(map(str, args)), flush=True)
-    process = subprocess.Popen(
-        args,
-        cwd=str(cwd) if cwd else None,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT,
-        text=True,
-        bufsize=1,
+def request_json(url: str, api_key: str, method: str = "GET", payload: dict | None = None) -> dict:
+    body = None if payload is None else json.dumps(payload).encode("utf-8")
+    request = urllib.request.Request(
+        url,
+        data=body,
+        method=method,
+        headers={
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+        },
     )
-    assert process.stdout is not None
-    for output_line in process.stdout:
-        print(output_line, end="", flush=True)
-    return_code = process.wait()
-    if return_code != 0:
-        raise RuntimeError(
-            f"[NOVA] Perintah gagal dengan kode {return_code}: {' '.join(map(str, args))}"
-        )
+    try:
+        with urllib.request.urlopen(request, timeout=90) as response:
+            return json.loads(response.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        detail = exc.read().decode("utf-8", errors="replace")[:1200]
+        raise RuntimeError(f"Agnes API HTTP {exc.code}: {detail}") from None
+    except urllib.error.URLError as exc:
+        raise RuntimeError(f"Tidak dapat menghubungi Agnes API: {exc.reason}") from None
 
 
 def main() -> None:
     if not Path("/content/drive/MyDrive").exists():
-        raise RuntimeError(
-            "Google Drive belum terpasang. Jalankan drive.mount('/content/drive') "
-            "di sel Colab terlebih dahulu."
-        )
+        raise RuntimeError("Google Drive belum terpasang. Pasang Drive sebelum menjalankan NOVA.")
 
-    if shutil.which("nvidia-smi") is None:
-        raise RuntimeError("GPU NVIDIA tidak terdeteksi. Pilih runtime GPU di Colab.")
-
-    run(["nvidia-smi"])
+    api_key = os.environ.get("AGNES_API_KEY", "").strip()
+    if not api_key:
+        api_key = getpass.getpass("Masukkan Agnes API key (input tersembunyi): ").strip()
+    if not api_key:
+        raise RuntimeError("API key kosong. NOVA tidak mengirim permintaan.")
 
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
-    fresh_wan_checkout = not WAN_DIR.exists()
-    if fresh_wan_checkout:
-        run(["git", "clone", "https://github.com/Wan-Video/Wan2.1.git", str(WAN_DIR)])
+    print("[NOVA] Mengirim permintaan ke Agnes AI cloud...", flush=True)
+    created = request_json(
+        f"{API_ROOT}/v1/videos",
+        api_key,
+        method="POST",
+        payload={
+            "model": MODEL,
+            "prompt": PROMPT,
+            "mode": "text",
+            "seconds": "5",
+            "size": "720P",
+            "aspect_ratio": "16:9",
+            "n": 1,
+        },
+    )
 
-    requirements = WAN_DIR / "requirements.txt"
-    if not requirements.exists():
-        raise RuntimeError("Repositori Wan2.1 tidak lengkap: requirements.txt tidak ditemukan.")
-
-    # Wan's official requirements include flash_attn, which often needs a
-    # CUDA/C++ source build and is not required here: Wan2.1 has a PyTorch
-    # scaled_dot_product_attention fallback when FlashAttention is absent.
-    # Keep Colab's preinstalled torch/torchvision; do not trigger a huge reinstall.
-    if fresh_wan_checkout:
-        skipped = {"flash_attn", "gradio", "torch", "torchvision"}
-        install_lines = []
-        for line in requirements.read_text(encoding="utf-8").splitlines():
-            package = line.strip().split(";", 1)[0].split(">", 1)[0].split("=", 1)[0].split("<", 1)[0].strip()
-            if line.strip() and not line.lstrip().startswith("#") and package not in skipped:
-                install_lines.append(line)
-        filtered_requirements = WORK / "nova_wan_requirements.txt"
-        filtered_requirements.write_text("\n".join(install_lines) + "\n", encoding="utf-8")
-        run([sys.executable, "-m", "pip", "install", "-r", str(filtered_requirements)])
-        run([sys.executable, "-m", "pip", "install", "-U", "huggingface_hub"])
-    else:
-        print("[NOVA] Repositori Wan sudah ada; melewati instalasi ulang dependensi.", flush=True)
-
-    if not (MODEL_DIR / "config.json").exists():
-        run([
-            "hf", "download", "Wan-AI/Wan2.1-T2V-1.3B",
-            "--local-dir", str(MODEL_DIR),
-        ])
-
-    generator = WAN_DIR / "generate.py"
-    if not generator.exists():
-        raise RuntimeError("File generate.py tidak ditemukan pada repositori Wan2.1.")
-
-    command = [
-        sys.executable, str(generator),
-        "--task", "t2v-1.3B",
-        "--size", "832*480",
-        "--frame_num", "9",
-        "--sample_steps", "8",
-        "--ckpt_dir", str(MODEL_DIR),
-        "--offload_model", "True",
-        "--t5_cpu",
-        "--sample_shift", "8",
-        "--sample_guide_scale", "6",
-        "--save_file", str(OUTPUT_FILE),
-        "--prompt", PROMPT,
-    ]
-
-    run(command, cwd=WAN_DIR)
-
-    if not OUTPUT_FILE.is_file() or OUTPUT_FILE.stat().st_size == 0:
+    video_id = created.get("video_id")
+    if not video_id:
         raise RuntimeError(
-            "Proses selesai tetapi MP4 tidak ditemukan. Periksa log Wan2.1 di atas."
+            "Respons Agnes tidak memuat video_id: "
+            + json.dumps(created, ensure_ascii=False)[:1200]
         )
 
-    print("\n[NOVA] BERHASIL: video MP4 sudah dibuat.")
+    print("[NOVA] Tugas diterima. ID:", video_id, flush=True)
+    poll_url = (
+        f"{API_ROOT}/agnesapi?"
+        + urllib.parse.urlencode({"video_id": video_id, "model_name": MODEL})
+    )
+    deadline = time.time() + 30 * 60
+    result = {}
+
+    while time.time() < deadline:
+        time.sleep(10)
+        result = request_json(poll_url, api_key)
+        status = str(result.get("status", "")).lower()
+        progress = result.get("progress")
+        print(f"[NOVA] Status: {status or 'menunggu'} | Progres: {progress if progress is not None else '-'}", flush=True)
+
+        if status == "completed":
+            break
+        if status == "failed":
+            raise RuntimeError("Generasi gagal: " + str(result.get("error", result))[:1200])
+    else:
+        raise RuntimeError("Waktu tunggu 30 menit habis. Periksa status tugas di Agnes Platform.")
+
+    video_url = result.get("url")
+    if not video_url:
+        raise RuntimeError("Status selesai, tetapi URL video tidak tersedia.")
+
+    print("[NOVA] Mengunduh hasil MP4 ke Google Drive...", flush=True)
+    download_request = urllib.request.Request(
+        video_url,
+        headers={"Authorization": f"Bearer {api_key}"},
+    )
+    try:
+        with urllib.request.urlopen(download_request, timeout=180) as response:
+            data = response.read()
+    except urllib.error.HTTPError as exc:
+        raise RuntimeError(f"Gagal mengunduh video (HTTP {exc.code}).") from None
+
+    if not data or not data[:64].lstrip().startswith(b""):
+        raise RuntimeError("Unduhan kosong atau tidak valid.")
+    OUTPUT_FILE.write_bytes(data)
+    if OUTPUT_FILE.stat().st_size < 1024:
+        OUTPUT_FILE.unlink(missing_ok=True)
+        raise RuntimeError("File hasil terlalu kecil; unduhan dianggap tidak valid.")
+
+    print("[NOVA] BERHASIL: video tersimpan.")
     print(f"[NOVA] Lokasi: {OUTPUT_FILE}")
     print(f"[NOVA] Ukuran: {OUTPUT_FILE.stat().st_size:,} bytes")
 
