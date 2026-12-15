@@ -199,92 +199,78 @@ def make_story_props(scene_spec, idx):
 
 def animate_actor(rig, action, start, end, fps, expression='netral'):
     pb=rig.pose.bones
-    for name in ("arm.L","arm.R","leg.L","leg.R","head"):
+    channels=('spine','arm.L','arm.R','leg.L','leg.R','head')
+    for name in channels:
         pb[name].rotation_mode='XYZ'
-    # Reset all pose channels at shot start.
-    for name in ("arm.L","arm.R","leg.L","leg.R","head"):
-        pb[name].rotation_euler=(0,0,0); pb[name].keyframe_insert("rotation_euler",frame=start)
+        pb[name].rotation_euler=(0,0,0)
+        pb[name].keyframe_insert('rotation_euler',frame=start)
     mid=(start+end)//2
-    if action in ("melambai","menyapa","lambai"):
-        b=pb["arm.R"]; b.rotation_euler[1]=-.9; b.keyframe_insert("rotation_euler",frame=start)
-        b.rotation_euler[1]=.65; b.keyframe_insert("rotation_euler",frame=mid)
-        b.rotation_euler[1]=-.9; b.keyframe_insert("rotation_euler",frame=end)
-    elif action in ("berjalan","lari","berlari","menari","melompat"):
-        speed=8 if action in ("lari","berlari") else 4
-        for f in range(start,end+1,max(1,int(fps/speed))):
-            phase=(f-start)/fps*speed*math.tau
-            pb["leg.L"].rotation_euler[1]=math.sin(phase)*.65
-            pb["leg.R"].rotation_euler[1]=-math.sin(phase)*.65
-            pb["arm.L"].rotation_euler[1]=-math.sin(phase)*.5
-            pb["arm.R"].rotation_euler[1]=math.sin(phase)*.5
-            pb["leg.L"].keyframe_insert("rotation_euler",frame=f)
-            pb["leg.R"].keyframe_insert("rotation_euler",frame=f)
-            pb["arm.L"].keyframe_insert("rotation_euler",frame=f)
-            pb["arm.R"].keyframe_insert("rotation_euler",frame=f)
-    elif action in ("kaget","terkejut"):
-        pb["arm.L"].rotation_euler[1]=.9; pb["arm.R"].rotation_euler[1]=-.9
-        pb["arm.L"].keyframe_insert("rotation_euler",frame=start)
-        pb["arm.R"].keyframe_insert("rotation_euler",frame=start)
-
-    elif action in ("tunjuk","tunjuk_kiri","tunjuk_atas","jempol","sorak","angkat_tangan","pinggang","silang","ide","mikir","hormat","membungkuk","duduk","tidur","peregangan","garuk","tepuk"):
+    if action in ('melambai','menyapa','lambai'):
+        arm=pb['arm.R']
+        for frame,angle in ((start,-.9),(mid,.65),(end,-.9)):
+            arm.rotation_euler[1]=angle
+            arm.keyframe_insert('rotation_euler',frame=frame)
+    elif action in ('berjalan','lari','berlari','menari','melompat'):
+        speed=8 if action in ('lari','berlari') else 4
+        for frame in range(start,end+1,max(1,int(fps/speed))):
+            phase=(frame-start)/fps*speed*math.tau
+            pb['leg.L'].rotation_euler[1]=math.sin(phase)*.65
+            pb['leg.R'].rotation_euler[1]=-math.sin(phase)*.65
+            pb['arm.L'].rotation_euler[1]=-math.sin(phase)*.5
+            pb['arm.R'].rotation_euler[1]=math.sin(phase)*.5
+            for name in ('leg.L','leg.R','arm.L','arm.R'):
+                pb[name].keyframe_insert('rotation_euler',frame=frame)
+    else:
         poses={
-            "tunjuk": ((-.15,-1.15),(.0,.0)), "tunjuk_kiri": ((-.15,1.15),(.0,.0)),
-            "tunjuk_atas": ((-.95,-.25),(.0,.0)), "jempol": ((-.2,-.75),(.0,.0)),
-            "sorak": ((-.9,.9),(.0,.0)), "angkat_tangan": ((-.85,.85),(.0,.0)),
-            "pinggang": ((.25,-.25),(.0,.0)), "silang": ((1.15,-1.15),(.0,.0)),
-            "ide": ((-.45,.15),(.0,.0)), "mikir": ((-.45,.15),(.0,.0)),
-            "hormat": ((-.9,.0),(.0,.0)), "membungkuk": ((.15,-.15),(.0,.0)),
-            "duduk": ((.0,.0),(.0,.0)), "tidur": ((.15,.15),(.0,.0)),
-            "peregangan": ((-1.1,1.1),(.0,.0)), "garuk": ((-.75,.0),(.0,.0)),
-            "tepuk": ((-.7,.7),(.0,.0))
+            'kaget': ((.9,-.9),(0,0),0), 'terkejut': ((.9,-.9),(0,0),0),
+            'tunjuk': ((-.15,-1.15),(0,0),0), 'tunjuk_kiri': ((-.15,1.15),(0,0),0),
+            'tunjuk_atas': ((-.95,-.25),(0,0),0), 'jempol': ((-.2,-.75),(0,0),0),
+            'sorak': ((-.9,.9),(0,0),0), 'angkat_tangan': ((-.85,.85),(0,0),0),
+            'pinggang': ((.25,-.25),(0,0),0), 'silang': ((1.15,-1.15),(0,0),0),
+            'ide': ((-.45,.15),(0,0),0), 'mikir': ((-.45,.15),(0,0),0),
+            'hormat': ((-.9,0),(0,0),0), 'membungkuk': ((.15,-.15),(0,0),.45),
+            'duduk': ((.15,-.15),(-1.0,-1.0),0), 'tidur': ((.3,.3),(-1.2,-1.2),-.9),
+            'peregangan': ((-1.1,1.1),(0,0),-.1), 'garuk': ((-.75,0),(0,0),0),
+            'tepuk': ((-.7,.7),(0,0),0), 'diam': ((0,0),(0,0),0)
         }
-        arms,legs=poses[action]
-        for name,angle in (("arm.L",arms[0]),("arm.R",arms[1])):
+        arms,legs,torso=poses.get(action,poses['diam'])
+        for name,angle in (('arm.L',arms[0]),('arm.R',arms[1]),('leg.L',legs[0]),('leg.R',legs[1])):
             pb[name].rotation_euler[1]=angle
-            pb[name].keyframe_insert("rotation_euler",frame=start)
-            pb[name].keyframe_insert("rotation_euler",frame=end)
-    # Emotion is conveyed through head tilt and body language.
+            pb[name].keyframe_insert('rotation_euler',frame=start)
+            pb[name].keyframe_insert('rotation_euler',frame=end)
+        pb['spine'].rotation_euler[1]=torso
+        pb['spine'].keyframe_insert('rotation_euler',frame=start)
+        pb['spine'].keyframe_insert('rotation_euler',frame=end)
     emotion=str(expression or 'netral').lower()
-    head=pb['head']
     emotion_pose={
         'senang': (0.12,-0.10,-0.08), 'gembira': (0.12,-0.10,-0.08),
         'sedih': (-0.22,0.12,0.04), 'marah': (0.04,0.0,0.18),
         'takut': (-0.16,-0.08,-0.12), 'terkejut': (0.18,0.0,0.0),
-        'kaget': (0.18,0.0,0.0), 'bingung': (0.0,0.0,0.22),
-        'netral': (0.0,0.0,0.0)
+        'kaget': (0.18,0.0,0.0), 'bingung': (0.0,0.0,0.22), 'netral': (0,0,0)
     }
-    head.rotation_euler=emotion_pose.get(emotion,(0.0,0.0,0.0))
+    head=pb['head']
+    head.rotation_euler=emotion_pose.get(emotion,(0,0,0))
     head.keyframe_insert('rotation_euler',frame=start)
     head.keyframe_insert('rotation_euler',frame=end)
-    # Change mouth shape so emotions are visible in the rendered face.
-    mouth=next((ob for ob in rig.children if ob.name.startswith("Mouth")),None)
+    mouth=next((ob for ob in rig.children if ob.name.startswith('Mouth')),None)
     if mouth:
-        mouth.rotation_euler=(0.0,0.0,0.0)
+        mouth.rotation_euler=(0,0,0)
         mouth.scale=(.105,.025,.035)
-        if emotion in ("senang","gembira"):
-            mouth.scale=(.11,.025,.065)
-        elif emotion=="sedih":
+        if emotion in ('senang','gembira'): mouth.scale=(.11,.025,.065)
+        elif emotion=='sedih':
             mouth.scale=(.09,.025,.018)
             mouth.rotation_euler[1]=math.pi
-        elif emotion in ("terkejut","kaget","takut"):
-            mouth.scale=(.055,.025,.075)
-        elif emotion=="marah":
-            mouth.scale=(.12,.025,.022)
-        mouth.keyframe_insert("scale",frame=start)
-        mouth.keyframe_insert("rotation_euler",frame=start)
-        mouth.keyframe_insert("scale",frame=end)
-        mouth.keyframe_insert("rotation_euler",frame=end)
-    if emotion in ('senang','gembira'):,            mouth.scale=(.11,.025,.065),        elif emotion=='sedih':,            mouth.scale=(.09,.025,.018),            mouth.rotation_euler[1]=math.pi,        elif emotion in ('terkejut','kaget','takut'):,            mouth.scale=(.055,.025,.075),        elif emotion=='marah':,            mouth.scale=(.12,.025,.022),        mouth.keyframe_insert('scale',frame=start),        mouth.keyframe_insert('rotation_euler',frame=start),        mouth.keyframe_insert('scale',frame=end),        mouth.keyframe_insert('rotation_euler',frame=end)    if emotion in ('senang','gembira'):
-        for name,angle in (('arm.L',-.35),('arm.R',.35)):
+        elif emotion in ('terkejut','kaget','takut'): mouth.scale=(.055,.025,.075)
+        elif emotion=='marah': mouth.scale=(.12,.025,.022)
+        for prop in ('scale','rotation_euler'):
+            mouth.keyframe_insert(prop,frame=start)
+            mouth.keyframe_insert(prop,frame=end)
+    if emotion in ('senang','gembira','sedih','takut'):
+        arm_angles=(-.35,.35) if emotion in ('senang','gembira') else (.25,-.25)
+        for name,angle in (('arm.L',arm_angles[0]),('arm.R',arm_angles[1])):
             pb[name].rotation_euler[1]=angle
             pb[name].keyframe_insert('rotation_euler',frame=start)
             pb[name].keyframe_insert('rotation_euler',frame=end)
-    elif emotion in ('sedih','takut'):
-        for name,angle in (('arm.L',.25),('arm.R',-.25)):
-            pb[name].rotation_euler[1]=angle
-            pb[name].keyframe_insert('rotation_euler',frame=start)
-            pb[name].keyframe_insert('rotation_euler',frame=end)
-
 def scene_actor_specs(scene_spec):
     """Read every character instance in the source project's scene.tokoh list."""
     cast = scene_spec.get("tokoh", [])
