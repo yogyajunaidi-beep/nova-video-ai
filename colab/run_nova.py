@@ -1,4 +1,4 @@
-"""Generate a short local NOVA video with AnimateDiff on a Colab GPU."""
+"""Generate a short local NOVA stickman video with AnimateDiff on a Colab GPU."""
 from __future__ import annotations
 
 import os
@@ -11,19 +11,23 @@ os.environ["USE_TF"] = "0"
 os.environ["USE_FLAX"] = "0"
 
 OUTPUT_DIR = Path("/content/drive/MyDrive/NOVA_VIDEO_AI/outputs")
-OUTPUT_FILE = OUTPUT_DIR / "NOVA_video_pertama.mp4"
+OUTPUT_FILE = OUTPUT_DIR / "NOVA_stickman_berjalan.mp4"
 MODEL_ID = "stable-diffusion-v1-5/stable-diffusion-v1-5"
 MOTION_ID = "guoyww/animatediff-motion-adapter-v1-5-2"
 
 PROMPT = (
-    "A beautiful small red sailboat with a clearly visible white sail, "
-    "sailing across a calm blue ocean at golden hour, gentle waves, "
-    "warm sunlight, cinematic 3D animated film, detailed scene, "
-    "sharp subject, vibrant natural colors, wide composition"
+    "A simple classic 2D stick figure character, one single black stickman, "
+    "large clean circular head, thin straight black line body, two thin line arms "
+    "and two thin line legs, full body visible, centered in the frame, "
+    "walking cycle from left to right, alternating legs and swinging opposite arms, "
+    "clear readable walking pose, consistent character design, "
+    "pure plain white background, minimalist black line drawing, "
+    "high contrast, clean smooth lines, simple educational animation"
 )
 NEGATIVE_PROMPT = (
-    "abstract, blurry, noise, distorted, deformed, low quality, "
-    "extra objects, text, watermark, flicker"
+    "photorealistic, 3D, detailed human, clothes, face details, multiple characters, "
+    "extra arms, extra legs, extra head, broken limbs, messy sketch, "
+    "colored background, scenery, text, watermark, blurry, noisy, abstract, flicker"
 )
 WIDTH, HEIGHT = 512, 512
 FRAMES, STEPS, FPS = 16, 25, 8
@@ -93,7 +97,8 @@ def main() -> None:
     pipe.enable_attention_slicing("max")
 
     print(
-        f"[NOVA] Membuat video {WIDTH}x{HEIGHT}, {FRAMES} frame, {STEPS} langkah...",
+        f"[NOVA] Membuat animasi stickman {WIDTH}x{HEIGHT}, "
+        f"{FRAMES} frame, {STEPS} langkah...",
         flush=True,
     )
     with torch.inference_mode():
@@ -112,7 +117,7 @@ def main() -> None:
     if not OUTPUT_FILE.exists() or OUTPUT_FILE.stat().st_size < 10_000:
         raise RuntimeError("Hasil video terlalu kecil atau gagal disimpan.")
 
-    print("[NOVA] Video AI tersimpan.")
+    print("[NOVA] Video AI stickman tersimpan.")
     print(f"[NOVA] Lokasi: {OUTPUT_FILE}")
     print(f"[NOVA] Ukuran: {OUTPUT_FILE.stat().st_size:,} bytes")
 
