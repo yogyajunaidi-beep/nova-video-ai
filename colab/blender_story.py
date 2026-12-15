@@ -445,11 +445,13 @@ def main():
         cursor += duration
     total_frames=max(1,int(math.ceil(cursor*fps)))
     scene.frame_start=1; scene.frame_end=total_frames
-    scene.render.image_settings.file_format="FFMPEG"
-    scene.render.ffmpeg.format="MPEG4"; scene.render.ffmpeg.codec="H264"
-    scene.render.ffmpeg.constant_rate_factor="MEDIUM"
-    scene.render.filepath=os.path.join(args.out,(project.get("judul","NOVA_Stickman").replace(" ","_")+".mp4"))
+    # Workbench renders image sequences; FFmpeg assembles them into MP4 afterward.
+    frame_dir=os.path.join(args.out,"frames")
+    os.makedirs(frame_dir,exist_ok=True)
+    scene.render.image_settings.file_format="PNG"
     scene.render.image_settings.color_mode="RGB"
+    scene.render.filepath=os.path.join(frame_dir,"frame_")
+    output_mp4=os.path.join(args.out,(project.get("judul","NOVA_Stickman").replace(" ","_")+".mp4"))
     scene.render.threads_mode="FIXED"; scene.render.threads=max(1,min(4,os.cpu_count() or 2))
     scene.render.engine="BLENDER_WORKBENCH"
     scene.display.shading.light="STUDIO"
@@ -457,7 +459,12 @@ def main():
     scene.display.shading.background_type="WORLD"
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(args.out,"NOVA_Stickman.blend"))
     bpy.ops.render.render(animation=True)
-    print("NOVA_RENDER_COMPLETE",scene.render.filepath,"duration",cursor,"fps",fps)
+    ffmpeg=os.environ.get("FFMPEG_BINARY","ffmpeg")
+    command=[ffmpeg,"-y","-framerate",str(fps),"-i",os.path.join(frame_dir,"frame_%04d.png"),"-frames:v",str(total_frames),"-c:v","libx264","-preset","veryfast","-crf","20","-pix_fmt","yuv420p","-movflags","+faststart",output_mp4]
+    subprocess.run(command,check=True)
+    if not os.path.isfile(output_mp4) or os.path.getsize(output_mp4)==0:
+        raise RuntimeError("FFmpeg tidak menghasilkan file MP4 yang valid.")
+    print("NOVA_RENDER_COMPLETE",output_mp4,"duration",cursor,"fps",fps)
 
 if __name__ == "__main__":
     main()
