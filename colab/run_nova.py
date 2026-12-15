@@ -57,7 +57,8 @@ def main() -> None:
 
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
-    if not WAN_DIR.exists():
+    fresh_wan_checkout = not WAN_DIR.exists()
+    if fresh_wan_checkout:
         run(["git", "clone", "https://github.com/Wan-Video/Wan2.1.git", str(WAN_DIR)])
 
     requirements = WAN_DIR / "requirements.txt"
@@ -68,16 +69,19 @@ def main() -> None:
     # CUDA/C++ source build and is not required here: Wan2.1 has a PyTorch
     # scaled_dot_product_attention fallback when FlashAttention is absent.
     # Keep Colab's preinstalled torch/torchvision; do not trigger a huge reinstall.
-    skipped = {"flash_attn", "gradio", "torch", "torchvision"}
-    install_lines = []
-    for line in requirements.read_text(encoding="utf-8").splitlines():
-        package = line.strip().split(";", 1)[0].split(">", 1)[0].split("=", 1)[0].split("<", 1)[0].strip()
-        if line.strip() and not line.lstrip().startswith("#") and package not in skipped:
-            install_lines.append(line)
-    filtered_requirements = WORK / "nova_wan_requirements.txt"
-    filtered_requirements.write_text("\n".join(install_lines) + "\n", encoding="utf-8")
-    run([sys.executable, "-m", "pip", "install", "-r", str(filtered_requirements)])
-    run([sys.executable, "-m", "pip", "install", "-U", "huggingface_hub"])
+    if fresh_wan_checkout:
+        skipped = {"flash_attn", "gradio", "torch", "torchvision"}
+        install_lines = []
+        for line in requirements.read_text(encoding="utf-8").splitlines():
+            package = line.strip().split(";", 1)[0].split(">", 1)[0].split("=", 1)[0].split("<", 1)[0].strip()
+            if line.strip() and not line.lstrip().startswith("#") and package not in skipped:
+                install_lines.append(line)
+        filtered_requirements = WORK / "nova_wan_requirements.txt"
+        filtered_requirements.write_text("\n".join(install_lines) + "\n", encoding="utf-8")
+        run([sys.executable, "-m", "pip", "install", "-r", str(filtered_requirements)])
+        run([sys.executable, "-m", "pip", "install", "-U", "huggingface_hub"])
+    else:
+        print("[NOVA] Repositori Wan sudah ada; melewati instalasi ulang dependensi.", flush=True)
 
     if not (MODEL_DIR / "config.json").exists():
         run([
@@ -93,8 +97,8 @@ def main() -> None:
         sys.executable, str(generator),
         "--task", "t2v-1.3B",
         "--size", "832*480",
-        "--frame_num", "17",
-        "--sample_steps", "20",
+        "--frame_num", "9",
+        "--sample_steps", "8",
         "--ckpt_dir", str(MODEL_DIR),
         "--offload_model", "True",
         "--t5_cpu",
