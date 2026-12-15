@@ -93,6 +93,8 @@ def main() -> None:
         sys.executable, str(generator),
         "--task", "t2v-1.3B",
         "--size", "832*480",
+        "--frame_num", "17",
+        "--sample_steps", "20",
         "--ckpt_dir", str(MODEL_DIR),
         "--offload_model", "True",
         "--t5_cpu",
