@@ -25,7 +25,22 @@ PROMPT = (
 
 def run(args: list[str], cwd: Path | None = None) -> None:
     print("\n[NOVA] Running:", " ".join(map(str, args)), flush=True)
-    subprocess.run(args, cwd=str(cwd) if cwd else None, check=True)
+    process = subprocess.Popen(
+        args,
+        cwd=str(cwd) if cwd else None,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+        bufsize=1,
+    )
+    assert process.stdout is not None
+    for output_line in process.stdout:
+        print(output_line, end="", flush=True)
+    return_code = process.wait()
+    if return_code != 0:
+        raise RuntimeError(
+            f"[NOVA] Perintah gagal dengan kode {return_code}: {' '.join(map(str, args))}"
+        )
 
 
 def main() -> None:
