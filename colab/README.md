@@ -1,10 +1,10 @@
 # NOVA VIDEO AI — CPU Edition (3D Stickman)
 
-NOVA CPU Edition is a **procedural 3D stickman text-to-animation renderer**. It runs on a Colab CPU session and does not download a neural video model or require a GPU/API key.
+NOVA CPU Edition is a lightweight procedural 3D stickman animator. It runs on a Colab CPU session and does not download a neural video model or require a GPU or paid API.
 
 ## Start in one Colab cell
 
-Open a new Google Colab notebook, keep the runtime on **CPU** (do not select GPU), then paste and run this single cell:
+Open a new Google Colab notebook, keep the runtime on **CPU**, then paste and run this single cell:
 
 ```python
 from google.colab import drive
@@ -19,31 +19,31 @@ from cpu_app import build_ui
 build_ui()
 ```
 
-After the cell finishes, use the NOVA panel: enter a prompt, choose duration and quality, then tap **Buat Animasi 3D**. The MP4 is saved in Google Drive at `MyDrive/NOVA_VIDEO_AI/outputs/`.
+The panel lets you enter an action prompt, choose 2–60 seconds, choose 30 or 60 FPS, and render an MP4. Output is saved in `MyDrive/NOVA_VIDEO_AI/outputs/`.
 
-## Supported motion words
+## Supported action keywords
 
-The first version recognizes these action families in Indonesian and English:
 - Walk / berjalan
 - Run / berlari
 - Wave / melambai
 - Jump / melompat
 - Dance / menari
 - Sit / duduk
-- Other prompts produce an idle standing pose.
+- Other prompts create an idle standing pose.
 
-## Important distinction
+## Character consistency and source
 
-This CPU edition is **not neural text-to-video**. It is a lightweight procedural 3D stickman renderer that interprets action keywords from the prompt and creates a 3D skeletal animation. It is designed to run without GPU and without paid services. It does not yet generate arbitrary characters, realistic environments, complex object interactions, or unrestricted motion from natural language. The current background is a simple studio floor.
+The current version uses one fixed procedural stickman skeleton, proportions, and material/color setup defined in Python. The same design is reused across renders; it does not yet download a third-party character asset from the internet. This gives consistent proportions but is not a detailed production-grade 3D character model.
 
-## Current limits
+## Important distinction and limits
 
-- Duration: 2–8 seconds.
-- Output: MP4, 12 FPS.
-- Character: one stylized 3D stickman.
-- Prompt interpretation: a fixed set of supported action keywords.
-- CPU rendering time depends on the Colab CPU allocation and selected quality.
-- Colab free sessions can disconnect or have resource limits; save completed MP4s in Drive.
-- No paid API, paid server, secret key, GPU, or automatic paid fallback is used.
+This is **procedural 3D animation, not unrestricted neural text-to-video**. The prompt selects from a fixed set of motion families; arbitrary actions, realistic environments, detailed props, and complex interactions are not implemented. The scene currently uses a simple studio floor and a single stickman.
 
-The previous GPU diffusion app remains in `colab/app.py`; use `colab/cpu_app.py` for this CPU edition.
+- Target duration: 2–60 seconds.
+- Output frame rate: 30 or 60 FPS (60-second clips contain 1,800 or 3,600 frames).
+- The renderer evaluates poses at each output frame; 60 FPS and long durations can take a long time on free CPU runtime.
+- CPU render time and session availability depend on Colab's allocated resources. No runtime duration or successful 60-second render is guaranteed until tested.
+- Completed MP4 files are saved in Google Drive, but save frequently because Colab sessions can disconnect.
+- No GPU, paid API, paid server, secret key, or automatic paid fallback is used.
+
+The earlier experimental GPU diffusion prototype remains in `colab/app.py`. Use `colab/cpu_app.py` for the CPU version.
