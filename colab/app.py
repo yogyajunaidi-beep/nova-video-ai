@@ -23,7 +23,7 @@ STYLE_PREFIXES = {
     "Kartun 2D": "clean colorful 2D cartoon animation, ",
     "Anime": "2D anime animation, ",
     "Fantasi sinematik": "cinematic fantasy animated scene, ",
-    "Animasi 3D": "high-quality 3D CGI animated film, fully three-dimensional characters and environment, realistic depth and perspective, detailed 3D models, physically based materials, soft cinematic lighting, smooth 3D character animation, not a 2D illustration, ",
+    "Animasi 3D CGI": "high-quality 3D CGI animated film, fully three-dimensional characters and environment, realistic depth and perspective, detailed 3D models, physically based materials, soft cinematic lighting, smooth 3D character animation, clear subject, one continuous readable action, not a 2D illustration, ",
 }
 
 def install_dependencies() -> None:
@@ -120,7 +120,7 @@ def main() -> None:
                 )
                 style = gr.Dropdown(
                     list(STYLE_PREFIXES), value="Bebas / sesuai prompt",
-                    label="Gaya visual (arahan prompt)",
+                    label="Gaya visual (pilih Animasi 3D CGI untuk gaya tiga dimensi)",
                 )
                 ratio = gr.Dropdown(
                     ["Landscape 16:9", "Portrait 9:16", "Persegi 1:1"],
@@ -139,7 +139,7 @@ def main() -> None:
             outputs=[video, status, history],
         )
         gr.Markdown(
-            "**Gaya 3D:** pilihan Animasi 3D memberi arahan visual CGI 3D pada model. Mesin dasar tetap AnimateDiff + Stable Diffusion 1.5, sehingga ini adalah tampilan video bergaya 3D, bukan pembuatan model/mesh 3D sungguhan dan hasilnya belum dijamin konsisten. "
+            "**Gaya 3D:** pilihan Animasi 3D CGI memberi arahan visual CGI 3D pada model. Mesin dasar tetap AnimateDiff + Stable Diffusion 1.5, sehingga ini adalah tampilan video bergaya 3D, bukan pembuatan model/mesh 3D sungguhan dan hasilnya belum dijamin konsisten. "
             "**Spesifikasi mesin saat ini:** 16 frame, 8 FPS (sekitar 2 detik), "
             "resolusi 512×512 atau ukuran rasio yang dipilih. Model AnimateDiff + Stable Diffusion 1.5 "
             "bersifat eksperimental; hasil gerakan dan kepatuhan prompt tidak selalu akurat. "
