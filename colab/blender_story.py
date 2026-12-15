@@ -367,7 +367,10 @@ def main():
     fps=int(project.get("fps",30))
     if fps not in (30,60): raise ValueError("fps harus 30 atau 60.")
     width,height=project.get("ukuran",[1280,720])
-    scene.render.engine="BLENDER_EEVEE_NEXT" if bpy.app.version >= (4,0,0) else "BLENDER_EEVEE"
+    scene.render.engine="BLENDER_WORKBENCH"
+    scene.display.shading.light="STUDIO"
+    scene.display.shading.color_type="MATERIAL"
+    scene.display.shading.background_type="WORLD"
     scene.render.resolution_x=int(width); scene.render.resolution_y=int(height)
     scene.render.resolution_percentage=100; scene.render.fps=fps
     scene.render.image_settings.file_format="PNG"; scene.render.image_settings.color_mode="RGB"
@@ -448,7 +451,10 @@ def main():
     scene.render.filepath=os.path.join(args.out,(project.get("judul","NOVA_Stickman").replace(" ","_")+".mp4"))
     scene.render.image_settings.color_mode="RGB"
     scene.render.threads_mode="FIXED"; scene.render.threads=max(1,min(4,os.cpu_count() or 2))
-    scene.render.engine="BLENDER_EEVEE_NEXT" if bpy.app.version >= (4,0,0) else "BLENDER_EEVEE"
+    scene.render.engine="BLENDER_WORKBENCH"
+    scene.display.shading.light="STUDIO"
+    scene.display.shading.color_type="MATERIAL"
+    scene.display.shading.background_type="WORLD"
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(args.out,"NOVA_Stickman.blend"))
     bpy.ops.render.render(animation=True)
     print("NOVA_RENDER_COMPLETE",scene.render.filepath,"duration",cursor,"fps",fps)
