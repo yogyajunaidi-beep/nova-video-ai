@@ -1,131 +1,137 @@
-"""Generate a short NOVA video through Agnes AI cloud API.
+"""Generate a short local NOVA video with AnimateDiff on a Colab GPU.
 
-The API key is requested with getpass and is never written to disk or logs.
+No API key or paid service is required. First run installs the inference libraries.
+The initial model download is several GB and may need to be repeated after a
+Colab runtime reset because the model cache is kept on the temporary runtime.
 """
 from __future__ import annotations
 
-import getpass
-import json
-import os
-import time
-import urllib.error
-import urllib.parse
-import urllib.request
+import subprocess
+import sys
 from pathlib import Path
 
-API_ROOT = "https://apihub.agnes-ai.com"
-MODEL = "agnes-video-2.5-flash"
 OUTPUT_DIR = Path("/content/drive/MyDrive/NOVA_VIDEO_AI/outputs")
 OUTPUT_FILE = OUTPUT_DIR / "NOVA_video_pertama.mp4"
+MODEL_ID = "Lykon/dreamshaper-8"
+MOTION_ID = "guoyww/animatediff-motion-adapter-v1-5-2"
+
+# Conservative first-generation preset for a 15 GB Tesla T4.
 PROMPT = (
-    "A cinematic red sailboat moving slowly across a calm ocean at golden hour, "
-    "realistic water reflections, gentle waves, smooth camera movement, "
-    "beautiful natural lighting"
+    "A cute red sailboat moving slowly across a calm ocean at golden hour, "
+    "gentle waves, warm sunlight, colorful stylized 3D animation, "
+    "smooth motion, beautiful composition"
 )
+NEGATIVE_PROMPT = "low quality, blurry, distorted, flicker, watermark, text"
+WIDTH = 512
+HEIGHT = 512
+FRAMES = 16
+STEPS = 8
+FPS = 8
+SEED = 42
 
 
-def request_json(url: str, api_key: str, method: str = "GET", payload: dict | None = None) -> dict:
-    body = None if payload is None else json.dumps(payload).encode("utf-8")
-    request = urllib.request.Request(
-        url,
-        data=body,
-        method=method,
-        headers={
-            "Authorization": f"Bearer {api_key}",
-            "Content-Type": "application/json",
-            "Accept": "application/json",
-        },
+def install_dependencies() -> None:
+    print("[NOVA] Menyiapkan pustaka video (hanya jika belum tersedia)...", flush=True)
+    subprocess.check_call(
+        [
+            sys.executable,
+            "-m",
+            "pip",
+            "install",
+            "-q",
+            "diffusers==0.30.3",
+            "transformers==4.44.2",
+            "accelerate==0.34.2",
+            "safetensors",
+            "imageio",
+            "imageio-ffmpeg",
+        ]
     )
-    try:
-        with urllib.request.urlopen(request, timeout=90) as response:
-            return json.loads(response.read().decode("utf-8"))
-    except urllib.error.HTTPError as exc:
-        detail = exc.read().decode("utf-8", errors="replace")[:1200]
-        raise RuntimeError(f"Agnes API HTTP {exc.code}: {detail}") from None
-    except urllib.error.URLError as exc:
-        raise RuntimeError(f"Tidak dapat menghubungi Agnes API: {exc.reason}") from None
 
 
 def main() -> None:
     if not Path("/content/drive/MyDrive").exists():
-        raise RuntimeError("Google Drive belum terpasang. Pasang Drive sebelum menjalankan NOVA.")
-
-    api_key = os.environ.get("AGNES_API_KEY", "").strip()
-    if not api_key:
-        api_key = getpass.getpass("Masukkan Agnes API key (input tersembunyi): ").strip()
-    if not api_key:
-        raise RuntimeError("API key kosong. NOVA tidak mengirim permintaan.")
-
-    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-
-    print("[NOVA] Mengirim permintaan ke Agnes AI cloud...", flush=True)
-    created = request_json(
-        f"{API_ROOT}/v1/videos",
-        api_key,
-        method="POST",
-        payload={
-            "model": MODEL,
-            "prompt": PROMPT,
-            "mode": "text",
-            "seconds": "5",
-            "size": "720P",
-            "aspect_ratio": "16:9",
-            "n": 1,
-        },
-    )
-
-    video_id = created.get("video_id")
-    if not video_id:
         raise RuntimeError(
-            "Respons Agnes tidak memuat video_id: "
-            + json.dumps(created, ensure_ascii=False)[:1200]
+            "Google Drive belum terpasang. Jalankan drive.mount('/content/drive') dahulu."
         )
 
-    print("[NOVA] Tugas diterima. ID:", video_id, flush=True)
-    poll_url = (
-        f"{API_ROOT}/agnesapi?"
-        + urllib.parse.urlencode({"video_id": video_id, "model_name": MODEL})
-    )
-    deadline = time.time() + 30 * 60
-    result = {}
-
-    while time.time() < deadline:
-        time.sleep(10)
-        result = request_json(poll_url, api_key)
-        status = str(result.get("status", "")).lower()
-        progress = result.get("progress")
-        print(f"[NOVA] Status: {status or 'menunggu'} | Progres: {progress if progress is not None else '-'}", flush=True)
-
-        if status == "completed":
-            break
-        if status == "failed":
-            raise RuntimeError("Generasi gagal: " + str(result.get("error", result))[:1200])
-    else:
-        raise RuntimeError("Waktu tunggu 30 menit habis. Periksa status tugas di Agnes Platform.")
-
-    video_url = result.get("url")
-    if not video_url:
-        raise RuntimeError("Status selesai, tetapi URL video tidak tersedia.")
-
-    print("[NOVA] Mengunduh hasil MP4 ke Google Drive...", flush=True)
-    download_request = urllib.request.Request(
-        video_url,
-        headers={"Authorization": f"Bearer {api_key}"},
-    )
     try:
-        with urllib.request.urlopen(download_request, timeout=180) as response:
-            data = response.read()
-    except urllib.error.HTTPError as exc:
-        raise RuntimeError(f"Gagal mengunduh video (HTTP {exc.code}).") from None
+        import torch
+    except ImportError:
+        install_dependencies()
+        import torch
 
-    if not data or data[:64].lstrip().startswith((b"{", b"<")):
-        raise RuntimeError("Unduhan kosong atau berisi respons teks, bukan file video.")
-    OUTPUT_FILE.write_bytes(data)
-    if OUTPUT_FILE.stat().st_size < 1024:
-        OUTPUT_FILE.unlink(missing_ok=True)
-        raise RuntimeError("File hasil terlalu kecil; unduhan dianggap tidak valid.")
+    if not torch.cuda.is_available():
+        raise RuntimeError(
+            "GPU tidak aktif. Di Colab pilih Runtime > Change runtime type > T4 GPU."
+        )
 
-    print("[NOVA] BERHASIL: video tersimpan.")
+    gpu_name = torch.cuda.get_device_name(0)
+    print(f"[NOVA] GPU terdeteksi: {gpu_name}", flush=True)
+    print("[NOVA] Mode lokal gratis: AnimateDiff + Stable Diffusion 1.5.", flush=True)
+
+    install_dependencies()
+
+    from diffusers import AnimateDiffPipeline, DDIMScheduler, MotionAdapter
+    from diffusers.utils import export_to_video
+
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    torch.cuda.empty_cache()
+
+    print("[NOVA] Mengunduh/memuat motion adapter (sekitar 1.8 GB fp16)...", flush=True)
+    adapter = MotionAdapter.from_pretrained(
+        MOTION_ID,
+        torch_dtype=torch.float16,
+        variant="fp16",
+    )
+
+    print("[NOVA] Mengunduh/memuat model gambar dasar...", flush=True)
+    pipe = AnimateDiffPipeline.from_pretrained(
+        MODEL_ID,
+        motion_adapter=adapter,
+        torch_dtype=torch.float16,
+        variant="fp16",
+        use_safetensors=True,
+    )
+
+    pipe.scheduler = DDIMScheduler.from_config(
+        pipe.scheduler.config,
+        clip_sample=False,
+        timestep_spacing="linspace",
+        beta_schedule="linear",
+        steps_offset=1,
+    )
+
+    # Keep most weights in system RAM and move active modules to the T4 as needed.
+    pipe.enable_vae_slicing()
+    pipe.enable_vae_tiling()
+    pipe.enable_model_cpu_offload()
+    pipe.enable_attention_slicing("max")
+
+    print(
+        f"[NOVA] Membuat video {WIDTH}x{HEIGHT}, {FRAMES} frame, {STEPS} langkah. "
+        "Proses dapat memakan waktu cukup lama.",
+        flush=True,
+    )
+    with torch.inference_mode():
+        result = pipe(
+            prompt=PROMPT,
+            negative_prompt=NEGATIVE_PROMPT,
+            width=WIDTH,
+            height=HEIGHT,
+            num_frames=FRAMES,
+            num_inference_steps=STEPS,
+            guidance_scale=7.0,
+            generator=torch.Generator(device="cpu").manual_seed(SEED),
+        )
+
+    frames = result.frames[0]
+    export_to_video(frames, str(OUTPUT_FILE), fps=FPS)
+
+    if not OUTPUT_FILE.exists() or OUTPUT_FILE.stat().st_size < 1024:
+        raise RuntimeError("Video tidak berhasil disimpan atau file hasil terlalu kecil.")
+
+    print("[NOVA] BERHASIL: video AI tersimpan.")
     print(f"[NOVA] Lokasi: {OUTPUT_FILE}")
     print(f"[NOVA] Ukuran: {OUTPUT_FILE.stat().st_size:,} bytes")
 
