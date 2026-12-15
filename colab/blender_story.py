@@ -1,0 +1,267 @@
+# -*- coding: utf-8 -*-
+"""NOVA VIDEO AI: Blender CPU story renderer prototype.
+
+Run:
+  blender -b -t 4 --python colab/blender_story.py -- --project project.json --out /path/out
+
+Project format:
+{
+  "judul": "Cerita Stickman",
+  "fps": 30,
+  "ukuran": [1280, 720],
+  "adegan": [
+    {"durasi": 4, "narasi": "Stickman berjalan di taman",
+     "latar": "taman", "waktu": "siang", "aksi": "berjalan",
+     "teks_judul": "Petualangan di taman"}
+  ]
+}
+
+This is a procedural 3D animation prototype, not neural text-to-video.
+It uses one reusable rigged stickman and scene-specific procedural sets.
+"""
+import bpy, sys, os, json, math, argparse, subprocess
+from mathutils import Vector
+
+def material(name, color, roughness=0.65, metallic=0.0):
+    m = bpy.data.materials.new(name)
+    m.diffuse_color = (*color, 1)
+    m.use_nodes = True
+    bs = m.node_tree.nodes.get("Principled BSDF")
+    bs.inputs["Base Color"].default_value = (*color, 1)
+    bs.inputs["Roughness"].default_value = roughness
+    bs.inputs["Metallic"].default_value = metallic
+    return m
+
+def sphere(name, loc, scale, mat, segments=24):
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=segments, ring_count=16, location=loc)
+    ob = bpy.context.object
+    ob.name = name
+    ob.scale = scale
+    ob.data.materials.append(mat)
+    for p in ob.data.polygons: p.use_smooth = True
+    return ob
+
+def rod(name, a, b, radius, mat):
+    a, b = Vector(a), Vector(b)
+    d = b-a
+    mid = (a+b)/2
+    bpy.ops.mesh.primitive_cylinder_add(vertices=16, radius=radius, depth=d.length, location=mid)
+    ob = bpy.context.object
+    ob.name = name
+    ob.rotation_euler = d.to_track_quat('Z', 'Y').to_euler()
+    ob.data.materials.append(mat)
+    bevel = ob.modifiers.new("Rounded", "BEVEL")
+    bevel.width = radius*.65
+    bevel.segments = 3
+    ob.modifiers.new("Normals", "WEIGHTED_NORMAL")
+    return ob
+
+def make_stickman():
+    white = material("Stickman_Head_White", (.96,.95,.91), .42)
+    dark = material("Stickman_Limbs_Dark", (.025,.035,.055), .5)
+    eye = material("Stickman_Eyes", (.008,.012,.02), .22)
+    blush = material("Stickman_Cheeks", (.95,.28,.34), .65)
+    blue = material("Stickman_Torso_Blue", (.12,.35,.78), .5)
+    # Origin at feet. Parts are parented to an armature via rigid vertex groups.
+    bpy.ops.object.armature_add(enter_editmode=True, location=(0,0,0))
+    rig = bpy.context.object
+    rig.name = "NOVA_STICKMAN_RIG"
+    bones = rig.data.edit_bones
+    root = bones[0]; root.name = "root"; root.head=(0,0,.12); root.tail=(0,0,.75)
+    def bone(name, head, tail, parent):
+        b=bones.new(name); b.head=head; b.tail=tail; b.parent=bones[parent]; return b
+    bone("spine",(0,0,.75),(0,0,1.55),"root")
+    bone("head",(0,0,1.55),(0,0,2.25),"spine")
+    bone("arm.L",(-.32,0,1.42),(-.82,0,.95),"spine")
+    bone("arm.R",(.32,0,1.42),(.82,0,.95),"spine")
+    bone("leg.L",(-.17,0,.72),(-.22,0,.12),"root")
+    bone("leg.R",(.17,0,.72),(.22,0,.12),"root")
+    bpy.ops.object.mode_set(mode="OBJECT")
+    rig.show_in_front = True
+    rig.data.display_type = "OCTAHEDRAL"
+
+    def attach(ob, bone_name):
+        vg=ob.vertex_groups.new(name=bone_name)
+        vg.add(list(range(len(ob.data.vertices))),1.0,'REPLACE')
+        mod=ob.modifiers.new("Stickman_Rig","ARMATURE"); mod.object=rig
+        ob.parent=rig
+        ob.matrix_parent_inverse=rig.matrix_world.inverted()
+        return ob
+    attach(sphere("Head",(0,0,2.12),(.48,.43,.48),white),"head")
+    attach(sphere("Eye_L",(-.17,-.405,2.2),(.055,.035,.085),eye),"head")
+    attach(sphere("Eye_R",(.17,-.405,2.2),(.055,.035,.085),eye),"head")
+    attach(sphere("Cheek_L",(-.30,-.37,2.0),(.075,.025,.04),blush),"head")
+    attach(sphere("Cheek_R",(.30,-.37,2.0),(.075,.025,.04),blush),"head")
+    attach(sphere("Mouth",(0,-.418,1.94),(.105,.025,.035),eye),"head")
+    attach(sphere("Torso",(0,0,1.15),(.29,.19,.48),blue),"spine")
+    # Limb meshes are separate bone-weighted rods with rounded ends.
+    attach(rod("Arm_L",(-.32,0,1.42),(-.82,0,.95),.075,dark),"arm.L")
+    attach(rod("Arm_R",(.32,0,1.42),(.82,0,.95),.075,dark),"arm.R")
+    attach(rod("Leg_L",(-.17,0,.72),(-.22,0,.12),.085,dark),"leg.L")
+    attach(rod("Leg_R",(.17,0,.72),(.22,0,.12),.085,dark),"leg.R")
+    return rig
+
+def clear_stage():
+    for ob in list(bpy.context.scene.objects):
+        if ob.name not in ("NOVA_STICKMAN_RIG",) and not ob.name.startswith(("Head","Eye_","Cheek_","Mouth","Torso","Arm_","Leg_")):
+            bpy.data.objects.remove(ob, do_unlink=True)
+
+def make_stage(kind, time_of_day, idx):
+    palettes = {
+      "taman": ((.38,.68,.88),(.20,.48,.22)),
+      "hutan": ((.24,.48,.68),(.12,.30,.12)),
+      "pantai": ((.42,.72,.92),(.82,.68,.42)),
+      "sekolah": ((.62,.76,.88),(.36,.42,.52)),
+      "kelas": ((.72,.78,.82),(.38,.27,.18)),
+      "kamar": ((.42,.48,.62),(.34,.24,.18)),
+      "rumah": ((.62,.58,.50),(.38,.28,.20)),
+      "kota": ((.48,.62,.76),(.32,.34,.38)),
+      "studio": ((.24,.28,.34),(.18,.20,.24))}
+    sky, floorc = palettes.get(kind, palettes["studio"])
+    if time_of_day == "malam": sky=tuple(c*.25 for c in sky)
+    floor_mat=material("StageFloor_"+str(idx),floorc)
+    wall_mat=material("StageBackdrop_"+str(idx),sky)
+    bpy.ops.mesh.primitive_plane_add(size=40, location=(0,0,-.06))
+    bpy.context.object.name="Ground_"+str(idx); bpy.context.object.data.materials.append(floor_mat)
+    bpy.ops.mesh.primitive_plane_add(size=40, location=(0,7,8), rotation=(math.pi/2,0,0))
+    bpy.context.object.name="SkyBackdrop_"+str(idx); bpy.context.object.data.materials.append(wall_mat)
+    # Distinctive props make each setting legible.
+    if kind in ("taman","hutan"):
+        tree=material("TreeTrunk_"+str(idx),(.25,.12,.055))
+        leaves=material("TreeLeaves_"+str(idx),(.10,.34,.12))
+        for x in (-5,5):
+            rod("Tree_"+str(idx),(x,1,0),(x,1,2.4),.22,tree)
+            sphere("Canopy_"+str(idx),(x,1,3.0),(1.25,1.0,1.25),leaves)
+    elif kind == "pantai":
+        sea=material("Sea_"+str(idx),(.06,.42,.68),.35)
+        bpy.ops.mesh.primitive_plane_add(size=16, location=(0,5,.02))
+        bpy.context.object.name="SeaPlane_"+str(idx); bpy.context.object.data.materials.append(sea)
+    elif kind in ("kelas","sekolah"):
+        desk=material("Desk_"+str(idx),(.42,.24,.10))
+        bpy.ops.mesh.primitive_cube_add(size=1, location=(2,0,.55))
+        ob=bpy.context.object; ob.name="Desk_"+str(idx); ob.dimensions=(2.2,1.0,1.1); ob.data.materials.append(desk)
+        board=material("Board_"+str(idx),(.035,.18,.12))
+        bpy.ops.mesh.primitive_cube_add(size=1, location=(0,3,2.3))
+        ob=bpy.context.object; ob.name="Board_"+str(idx); ob.dimensions=(4,.15,2.0); ob.data.materials.append(board)
+    elif kind in ("kamar","rumah"):
+        wood=material("Furniture_"+str(idx),(.38,.22,.12))
+        bpy.ops.mesh.primitive_cube_add(size=1, location=(2,0,.45))
+        ob=bpy.context.object; ob.name="Furniture_"+str(idx); ob.dimensions=(2.0,1.0,.9); ob.data.materials.append(wood)
+    elif kind == "kota":
+        building=material("Building_"+str(idx),(.30,.36,.46))
+        for x in (-5,4):
+            bpy.ops.mesh.primitive_cube_add(size=1, location=(x,2,2))
+            ob=bpy.context.object; ob.name="Building_"+str(idx); ob.dimensions=(2,2,4); ob.data.materials.append(building)
+
+def animate_actor(rig, action, start, end, fps):
+    pb=rig.pose.bones
+    for name in ("arm.L","arm.R","leg.L","leg.R","head"):
+        pb[name].rotation_mode='XYZ'
+    # Reset all pose channels at shot start.
+    for name in ("arm.L","arm.R","leg.L","leg.R","head"):
+        pb[name].rotation_euler=(0,0,0); pb[name].keyframe_insert("rotation_euler",frame=start)
+    mid=(start+end)//2
+    if action in ("melambai","menyapa","lambai"):
+        b=pb["arm.R"]; b.rotation_euler[1]=-.9; b.keyframe_insert("rotation_euler",frame=start)
+        b.rotation_euler[1]=.65; b.keyframe_insert("rotation_euler",frame=mid)
+        b.rotation_euler[1]=-.9; b.keyframe_insert("rotation_euler",frame=end)
+    elif action in ("berjalan","lari","berlari","menari","melompat"):
+        speed=8 if action in ("lari","berlari") else 4
+        for f in range(start,end+1,max(1,int(fps/speed))):
+            phase=(f-start)/fps*speed*math.tau
+            pb["leg.L"].rotation_euler[1]=math.sin(phase)*.65
+            pb["leg.R"].rotation_euler[1]=-math.sin(phase)*.65
+            pb["arm.L"].rotation_euler[1]=-math.sin(phase)*.5
+            pb["arm.R"].rotation_euler[1]=math.sin(phase)*.5
+            pb["leg.L"].keyframe_insert("rotation_euler",frame=f)
+            pb["leg.R"].keyframe_insert("rotation_euler",frame=f)
+            pb["arm.L"].keyframe_insert("rotation_euler",frame=f)
+            pb["arm.R"].keyframe_insert("rotation_euler",frame=f)
+    elif action in ("kaget","terkejut"):
+        pb["arm.L"].rotation_euler[1]=.9; pb["arm.R"].rotation_euler[1]=-.9
+        pb["arm.L"].keyframe_insert("rotation_euler",frame=start)
+        pb["arm.R"].keyframe_insert("rotation_euler",frame=start)
+
+def main():
+    argv=sys.argv[sys.argv.index("--")+1:] if "--" in sys.argv else []
+    ap=argparse.ArgumentParser()
+    ap.add_argument("--project",required=True); ap.add_argument("--out",required=True)
+    args=ap.parse_args(argv)
+    with open(args.project,encoding="utf-8") as f: project=json.load(f)
+    scenes=project.get("adegan",[])
+    if not scenes: raise ValueError("proyek.json harus memiliki daftar 'adegan'.")
+    os.makedirs(args.out,exist_ok=True)
+    bpy.ops.object.select_all(action="SELECT"); bpy.ops.object.delete(use_global=False)
+    rig=make_stickman()
+    scene=bpy.context.scene
+    fps=int(project.get("fps",30))
+    if fps not in (30,60): raise ValueError("fps harus 30 atau 60.")
+    width,height=project.get("ukuran",[1280,720])
+    scene.render.engine="BLENDER_EEVEE_NEXT" if bpy.app.version >= (4,0,0) else "BLENDER_EEVEE"
+    scene.render.resolution_x=int(width); scene.render.resolution_y=int(height)
+    scene.render.resolution_percentage=100; scene.render.fps=fps
+    scene.render.image_settings.file_format="PNG"; scene.render.image_settings.color_mode="RGB"
+    scene.render.image_settings.color_mode="RGB"
+    scene.render.image_settings.file_format="PNG"
+    scene.render.image_settings.color_mode="RGB"
+    scene.render.filepath=os.path.join(args.out,"frame_")
+    scene.render.image_settings.color_mode="RGB"
+    scene.render.image_settings.file_format="PNG"
+    scene.world.color=(.22,.22,.22)
+    bpy.ops.object.camera_add(location=(0,-10,4.2))
+    cam=bpy.context.object; cam.name="NOVA_Camera"; scene.camera=cam; cam.data.lens=48
+    target=Vector((0,0,1.3))
+    cam.rotation_euler=(target-cam.location).to_track_quat("-Z","Y").to_euler()
+    # Lighting remains fixed for continuity across scene changes.
+    for loc,power,size in [((-4,-5,8),1300,6),((5,-2,5),850,5),((0,4,7),1000,5)]:
+        bpy.ops.object.light_add(type="AREA",location=loc)
+        light=bpy.context.object; light.data.energy=power; light.data.shape="DISK"; light.data.size=size
+        light.rotation_euler=(Vector((0,0,1.4))-light.location).to_track_quat("-Z","Y").to_euler()
+    cursor=0
+    for i,sc in enumerate(scenes):
+        duration=float(sc.get("durasi",4))
+        if duration <= 0: raise ValueError("Durasi adegan harus lebih dari 0.")
+        start=cursor*fps+1; end=(cursor+duration)*fps
+        # Keep prior set objects but hide them outside their shot.
+        before=set(scene.objects)
+        make_stage(str(sc.get("latar","studio")).lower(),str(sc.get("waktu","siang")).lower(),i)
+        created=[o for o in scene.objects if o not in before]
+        for ob in created:
+            ob.hide_render=True; ob.keyframe_insert("hide_render",frame=1)
+            ob.hide_render=False; ob.keyframe_insert("hide_render",frame=start)
+            ob.hide_render=False; ob.keyframe_insert("hide_render",frame=end)
+            ob.hide_render=True; ob.keyframe_insert("hide_render",frame=end+1)
+        rig.location=(float(sc.get("x",0)),0,0)
+        rig.keyframe_insert("location",frame=start)
+        rig.location=(float(sc.get("x",0))+.35,0,0)
+        rig.keyframe_insert("location",frame=end)
+        animate_actor(rig,str(sc.get("aksi","diam")).lower(),start,end,fps)
+        cam.location=(float(sc.get("kamera_x",0)),-10,float(sc.get("kamera_z",4.2)))
+        cam.rotation_euler=(Vector((float(sc.get("kamera_x",0),0,1.25))-cam.location).to_track_quat("-Z","Y").to_euler()
+        cam.keyframe_insert("location",frame=start); cam.keyframe_insert("rotation_euler",frame=start)
+        cam.location.y=-8.8; cam.keyframe_insert("location",frame=end)
+        title=sc.get("teks_judul","")
+        if title:
+            bpy.ops.object.text_add(location=(-5,-1,4.7),rotation=(math.pi/2,0,0))
+            txt=bpy.context.object; txt.name="ShotTitle_"+str(i+1); txt.data.body=str(title)[:90]
+            txt.data.size=.32; txt.data.materials.append(material("TitleMat_"+str(i),(.98,.97,.9)))
+            txt.hide_render=True; txt.keyframe_insert("hide_render",frame=1)
+            txt.hide_render=False; txt.keyframe_insert("hide_render",frame=start)
+            txt.hide_render=False; txt.keyframe_insert("hide_render",frame=end)
+            txt.hide_render=True; txt.keyframe_insert("hide_render",frame=end+1)
+        cursor += duration
+    total_frames=max(1,int(math.ceil(cursor*fps)))
+    scene.frame_start=1; scene.frame_end=total_frames
+    scene.render.image_settings.file_format="FFMPEG"
+    scene.render.ffmpeg.format="MPEG4"; scene.render.ffmpeg.codec="H264"
+    scene.render.ffmpeg.constant_rate_factor="MEDIUM"
+    scene.render.filepath=os.path.join(args.out,(project.get("judul","NOVA_Stickman").replace(" ","_")+".mp4"))
+    scene.render.image_settings.color_mode="RGB"
+    scene.render.threads_mode="FIXED"; scene.render.threads=max(1,min(4,os.cpu_count() or 2))
+    scene.render.engine="BLENDER_EEVEE_NEXT" if bpy.app.version >= (4,0,0) else "BLENDER_EEVEE"
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(args.out,"NOVA_Stickman.blend"))
+    bpy.ops.render.render(animation=True)
+    print("NOVA_RENDER_COMPLETE",scene.render.filepath,"duration",cursor,"fps",fps)
+
+if __name__ == "__main__":
+    main()
