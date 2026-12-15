@@ -231,7 +231,17 @@ def animate_actor(rig, action, start, end, fps, expression='netral'):
             'hormat': ((-.9,0),(0,0),0), 'membungkuk': ((.15,-.15),(0,0),.45),
             'duduk': ((.15,-.15),(-1.0,-1.0),0), 'tidur': ((.3,.3),(-1.2,-1.2),-.9),
             'peregangan': ((-1.1,1.1),(0,0),-.1), 'garuk': ((-.75,0),(0,0),0),
-            'tepuk': ((-.7,.7),(0,0),0), 'diam': ((0,0),(0,0),0)
+            'tepuk': ((-.7,.7),(0,0),0), 'diam': ((0,0),(0,0),0),
+            'santai': ((.15,-.15),(0,0),-.08), 'duduk_santai': ((.15,-.15),(-1,-1),0),
+            'duduk_hp': ((-.25,.2),(-1,-1),0), 'duduk_nulis': ((-.75,.15),(-1,-1),.05),
+            'duduk_game': ((-.35,.35),(-1,-1),0), 'duduk_sorak': ((-.9,.9),(-1,-1),0),
+            'tidur_kanan': ((.3,.3),(-1.2,-1.2),.9), 'berjinjit': ((-.2,.2),(.25,-.25),0),
+            'angkat_bahu': ((-.25,.25),(0,0),.05), 'dagu': ((-.45,.1),(0,0),0),
+            'menguap': ((-.2,.2),(0,0),-.12), 'pegang_dada': ((-.35,.35),(0,0),0),
+            'memeluk': ((1.0,-1.0),(0,0),0), 'bersandar': ((.1,-.1),(0,0),.25),
+            'kepal': ((.65,-.65),(0,0),0), 'menyerahkan': ((-.5,-.5),(0,0),0),
+            'hormat_bendera': ((-.9,0),(0,0),0), 'pegang_hp': ((-.4,.1),(0,0),0),
+            'pegang_buku': ((-.5,-.3),(0,0),0), 'menulis': ((-.7,.1),(0,0),.08)
         }
         arms,legs,torso=poses.get(action,poses['diam'])
         for name,angle in (('arm.L',arms[0]),('arm.R',arms[1]),('leg.L',legs[0]),('leg.R',legs[1])):
@@ -298,7 +308,15 @@ def scene_action(scene_spec, actor):
         "silang": ("silang",), "ide": ("ide",), "mikir": ("mikir",),
         "hormat": ("hormat",), "membungkuk": ("membungkuk",),
         "duduk": ("duduk",), "tidur": ("tidur",), "peregangan": ("peregangan",),
-        "garuk": ("garuk",), "tepuk": ("tepuk",)
+        "garuk": ("garuk",), "tepuk": ("tepuk",),
+        "santai": ("santai",), "duduk_santai": ("duduk_santai",),
+        "duduk_hp": ("duduk_hp",), "duduk_nulis": ("duduk_nulis",),
+        "duduk_game": ("duduk_game",), "duduk_sorak": ("duduk_sorak",),
+        "tidur_kanan": ("tidur_kanan",), "berjinjit": ("berjinjit",),
+        "angkat_bahu": ("angkat_bahu",), "dagu": ("dagu",), "menguap": ("menguap",),
+        "pegang_dada": ("pegang_dada",), "memeluk": ("memeluk",), "bersandar": ("bersandar",),
+        "kepal": ("kepal",), "menyerahkan": ("menyerahkan",), "hormat_bendera": ("hormat_bendera",),
+        "pegang_hp": ("pegang_hp",), "pegang_buku": ("pegang_buku",), "menulis": ("menulis",)
     }
     for action, words in aliases.items():
         if any(word in text for word in words):
