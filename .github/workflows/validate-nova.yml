@@ -51,3 +51,20 @@ jobs:
           python colab/audio_pipeline.py --project /tmp/nova-audio-project.json --out /tmp/nova-audio
           test -s /tmp/nova-audio/NOVA_Voice.wav
           test -s /tmp/nova-audio/NOVA_Subtitles.srt
+
+  integration-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install complete CPU rendering stack
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender ffmpeg espeak-ng libegl1 libgl1 libxrender1 libxext6
+      - name: Render complete video with speech and subtitles
+        run: |
+          python colab/render_nova.py --project tests/blender_smoke.json --out /tmp/nova-integration
+          test -s /tmp/nova-integration/NOVA_Smoke_Test_FINAL.mp4
+          ffprobe -v error -show_entries stream=codec_type -of csv=p=0 /tmp/nova-integration/NOVA_Smoke_Test_FINAL.mp4 > /tmp/nova-streams.txt
+          grep -q '^video$' /tmp/nova-streams.txt
+          grep -q '^audio$' /tmp/nova-streams.txt
+          grep -q '^subtitle$' /tmp/nova-streams.txt
