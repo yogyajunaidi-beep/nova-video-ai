@@ -1,0 +1,37 @@
+{
+  "judul": "NOVA Stickman - Contoh Cerita",
+  "ukuran": [1280, 720],
+  "fps": 30,
+  "subtitle": false,
+  "tokoh": {"stickman": "stickman"},
+  "adegan": [
+    {
+      "latar": "taman",
+      "waktu": "siang",
+      "narasi": "Stickman berjalan santai di taman dan menyapa penonton.",
+      "tokoh": [
+        {
+          "id": "stickman",
+          "x": -100,
+          "pose": "jalan",
+          "ekspresi": "senang",
+          "aksi": [
+            {"t": 0.5, "pose": "lambai", "ekspresi": "senang"}
+          ]
+        }
+      ],
+      "kamera": {
+        "awal": {"ukuran": "lebar", "x": 0, "y": -300, "z": 0.86},
+        "gerak": []
+      },
+      "benda": [
+        {"jenis": "bola", "x": 180, "y": 0, "skala": 1, "warna": [255, 190, 50]}
+      ],
+      "teks": [
+        {"isi": "Halo!", "gaya": "judul", "posisi": "atas", "t": 1.0, "sampai": 3.0}
+      ],
+      "transisi": {"jenis": "fade", "dur": 0.5},
+      "durasi": 5
+    }
+  ]
+}
