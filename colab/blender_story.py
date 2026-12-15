@@ -107,6 +107,13 @@ def clear_stage():
             bpy.data.objects.remove(ob, do_unlink=True)
 
 def make_stage(kind, time_of_day, idx):
+    aliases = {
+        "sekolah_luar": "sekolah", "halaman_sekolah": "taman",
+        "meja_belajar": "ruang_belajar", "ruang_keluarga": "ruang_tamu",
+        "komplek": "jalan", "kampung": "jalan", "luar": "padang",
+        "dapur": "meja_makan"
+    }
+    kind = aliases.get(kind, kind)
     palettes = {
       "taman": ((.38,.68,.88),(.20,.48,.22)),
       "hutan": ((.24,.48,.68),(.12,.30,.12)),
@@ -116,7 +123,16 @@ def make_stage(kind, time_of_day, idx):
       "kamar": ((.42,.48,.62),(.34,.24,.18)),
       "rumah": ((.62,.58,.50),(.38,.28,.20)),
       "kota": ((.48,.62,.76),(.32,.34,.38)),
-      "studio": ((.24,.28,.34),(.18,.20,.24))}
+      "studio": ((.24,.28,.34),(.18,.20,.24)),
+      "ruang_belajar": ((.72,.68,.55),(.34,.23,.14)),
+      "ruang_tamu": ((.58,.72,.82),(.30,.24,.20)),
+      "jalan": ((.58,.72,.86),(.30,.32,.30)),
+      "kantin": ((.78,.72,.58),(.42,.30,.20)),
+      "lapangan": ((.52,.76,.48),(.16,.42,.18)),
+      "rumah_depan": ((.60,.78,.90),(.30,.48,.28)),
+      "meja_makan": ((.76,.72,.60),(.38,.27,.18)),
+      "padang": ((.56,.78,.64),(.22,.48,.20)),
+      "polos": ((.86,.84,.78),(.70,.68,.62))}
     sky, floorc = palettes.get(kind, palettes["studio"])
     if time_of_day == "malam": sky=tuple(c*.25 for c in sky)
     floor_mat=material("StageFloor_"+str(idx),floorc)
@@ -152,6 +168,32 @@ def make_stage(kind, time_of_day, idx):
         for x in (-5,4):
             bpy.ops.mesh.primitive_cube_add(size=1, location=(x,2,2))
             ob=bpy.context.object; ob.name="Building_"+str(idx); ob.dimensions=(2,2,4); ob.data.materials.append(building)
+
+def make_story_props(scene_spec, idx):
+    """Create simple 3D props from source-format benda[] entries."""
+    props = scene_spec.get("benda", [])
+    if not isinstance(props, list):
+        return
+    for j, item in enumerate(props):
+        if not isinstance(item, dict):
+            continue
+        kind = str(item.get("jenis", "benda")).lower()
+        x = float(item.get("x", 0)) / 300.0
+        y = float(item.get("y", 0)) / 300.0
+        scale = max(.08, min(2.5, float(item.get("skala", 1)) * .35))
+        color = item.get("warna", [0.9, 0.65, 0.2])
+        if isinstance(color, str):
+            color = {"merah":(.8,.08,.08), "biru":(.08,.25,.8),
+                     "hijau":(.08,.55,.18), "kuning":(.95,.7,.08)}.get(color, (.8,.55,.2))
+        else:
+            color = tuple(max(0,min(1,float(c)/255.0)) for c in color[:3])
+        mat = material("StoryProp_"+str(idx)+"_"+str(j), color)
+        if kind in ("bola", "bintang", "hati", "bunga"):
+            sphere("StoryProp_"+kind+"_"+str(idx)+"_"+str(j),(x,-.25,1.0+y),(scale,scale,scale),mat)
+        else:
+            bpy.ops.mesh.primitive_cube_add(size=1, location=(x,-.25,1.0+y))
+            ob=bpy.context.object; ob.name="StoryProp_"+kind+"_"+str(idx)+"_"+str(j)
+            ob.dimensions=(scale*1.4,scale*.35,scale*1.8); ob.data.materials.append(mat)
 
 def animate_actor(rig, action, start, end, fps):
     pb=rig.pose.bones
@@ -274,6 +316,7 @@ def main():
         # Keep prior set objects but hide them outside their shot.
         before=set(scene.objects)
         make_stage(str(sc.get("latar","studio")).lower(),str(sc.get("waktu","siang")).lower(),i)
+        make_story_props(sc,i)
         created=[o for o in scene.objects if o not in before]
         for ob in created:
             ob.hide_render=True; ob.keyframe_insert("hide_render",frame=1)
