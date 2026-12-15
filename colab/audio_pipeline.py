@@ -23,6 +23,7 @@ def collect_utterances(project):
             items.append({"speaker": "Narator", "text": narration, "voice": "narrator"})
         cast = scene.get("tokoh", [])
         actor_ids = []
+        actor_voice = {}
         balloons = scene.get("balon", [])
         has_balloons = isinstance(balloons, list) and bool(balloons)
         if isinstance(cast, list):
