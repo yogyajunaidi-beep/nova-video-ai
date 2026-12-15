@@ -141,7 +141,12 @@ def render_video(prompt: str, background: str = "Studio putih", seconds: int = 1
         raise ValueError("Prompt harus berisi minimal 3 karakter.")
     action = detect_action(prompt)
     seconds = int(seconds)
-    fps = int(fps)\n    if fps not in (30, 60):\n        raise ValueError("FPS hanya tersedia 30 atau 60.")\n    if not 2 <= seconds <= MAX_DURATION:\n        raise ValueError("Durasi harus antara 2 sampai 60 detik.")\n    frames = fps * seconds
+    fps = int(fps)
+    if fps not in (30, 60):
+        raise ValueError("FPS hanya tersedia 30 atau 60.")
+    if not 2 <= seconds <= MAX_DURATION:
+        raise ValueError("Durasi harus antara 2 sampai 60 detik.")
+    frames = fps * seconds
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
     target = OUTPUT_DIR / f"NOVA_CPU_3D_{stamp}.mp4"
@@ -198,7 +203,8 @@ def build_ui():
         options=["Studio putih"], value="Studio putih",
         description="Latar:",
     )
-    seconds = widgets.IntSlider(value=10, min=2, max=60, step=1, description="Durasi (dtk):")\n    fps = widgets.Dropdown(options=[30, 60], value=30, description="FPS:")
+    seconds = widgets.IntSlider(value=10, min=2, max=60, step=1, description="Durasi (dtk):")
+    fps = widgets.Dropdown(options=[30, 60], value=30, description="FPS:")
     quality = widgets.Dropdown(options=["Standar", "Tinggi"], value="Standar", description="Kualitas:")
     button = widgets.Button(description="🎬 Buat Animasi 3D", button_style="success", icon="video")
     status = widgets.HTML(value="<i>Siap. Pilih aksi dalam prompt lalu tekan Buat Animasi 3D.</i>")
