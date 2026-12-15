@@ -1,10 +1,10 @@
-# NOVA VIDEO AI
+# NOVA VIDEO AI — Text to Video
 
-NOVA is an experimental, open-source video-generation project. GitHub stores the source; Google Colab provides a temporary runtime.
+NOVA is focused on **text-to-video generation**. GitHub stores the source code; Google Colab provides a temporary GPU runtime.
 
-## One-cell launch in Google Colab
+## Start NOVA with one Colab cell
 
-Open a Colab notebook, select **Runtime → Change runtime type → T4 GPU** when available, then run this cell:
+Open Google Colab, select **Runtime → Change runtime type → T4 GPU** if available, then run:
 
 ```python
 from google.colab import drive
@@ -13,29 +13,29 @@ drive.mount("/content/drive")
 !python /content/nova-video-ai/colab/app.py
 ```
 
-Wait for model loading and open the Gradio public link printed in the output. Use the page to enter a prompt, choose a style and aspect ratio, and generate a clip. No editing of Python source is needed for ordinary generations.
+Wait for the model to load and open the temporary Gradio link printed by Colab. For each video, enter a prompt and choose the available settings in the web interface. No source-code editing is needed for normal use.
 
-## Features currently implemented
+## Current text-to-video controls
 
-- Prompt-based text-to-video interface.
-- Prompt presets for Stickman 2D, Cartoon 2D, Anime, and Cinematic Fantasy.
-- Landscape, portrait, and square output dimensions.
-- Three inference-step settings.
-- Unique output filenames and a recent-output history.
-- Automatic saving to Google Drive: `MyDrive/NOVA_VIDEO_AI/outputs/`.
+- Free-form text prompt describing subject, action, setting, mood, lighting, and camera movement.
+- Prompt style guidance: free prompt, Stickman 2D, Cartoon 2D, Anime, Cinematic Fantasy.
+- Aspect ratio presets: landscape 16:9, portrait 9:16, square 1:1.
+- Inference steps: 16, 20, or 25.
+- Seed value to reproduce the same random starting variation.
+- Unique MP4 filenames, displayed output, and recent generation history.
+- Automatic Google Drive storage at `MyDrive/NOVA_VIDEO_AI/outputs/`.
 
-## Current engine limits — read before use
+## Engine and known limits
 
 - Engine: AnimateDiff motion adapter + Stable Diffusion 1.5.
-- Current output: 16 frames at 8 FPS (about 2 seconds).
-- Image-to-video is **not implemented yet**.
-- Long-duration generation, advanced camera controls, and guaranteed style fidelity are **not implemented**.
-- Style choices guide the prompt; they do not guarantee a particular visual result.
-- The first run installs packages and downloads model files. It can take a long time.
-- GPU availability, memory, free Colab quotas, and session timeouts are controlled by Colab. A T4 is not guaranteed.
-- Gradio share links are temporary and accessible to anyone who has the link. Do not enter private or sensitive information.
-- No Agnes key, paid video API, paid server, or automatic paid fallback is used. Free service limits still apply.
+- Current clip length: 16 frames at 8 FPS (about 2 seconds).
+- Current image dimensions: 512×512, 576×320, or 320×576 depending on selected ratio.
+- The style options guide the text prompt; they do not guarantee the visual style.
+- Motion and prompt adherence are experimental. This is not yet a high-fidelity universal video model.
+- Longer duration and higher resolution are not enabled because they may exceed free GPU memory.
+- First run installs dependencies and downloads model files; it can take a while.
+- GPU availability, RAM/VRAM, usage quotas, and session timeout are controlled by Colab. A T4 is not guaranteed.
+- The Gradio link is temporary and accessible to anyone who has it. Do not enter private information.
+- No paid video API, paid server, Agnes key, or automatic paid fallback is used.
 
-## Development direction
-
-The next milestones are image-to-video support, reliable job state/history, duration controls with model-aware limits, and a more complete backend. Features are not advertised as available until implemented and tested.
+Only features listed as implemented above should be considered available. Text-to-video quality and reliability must be evaluated with real generated clips before being called production-ready.
