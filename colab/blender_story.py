@@ -239,7 +239,7 @@ def animate_actor(rig, action, start, end, fps, expression='netral'):
     head.rotation_euler=emotion_pose.get(emotion,(0.0,0.0,0.0))
     head.keyframe_insert('rotation_euler',frame=start)
     head.keyframe_insert('rotation_euler',frame=end)
-    if emotion in ('senang','gembira'):
+    # Change the mouth mesh subtly so emotions are visible in the rendered face.,    mouth=next((ob for ob in rig.children if ob.name.startswith('Mouth')),None),    if mouth:,        mouth.rotation_euler=(0.0,0.0,0.0),        mouth.scale=(.105,.025,.035),        if emotion in ('senang','gembira'):,            mouth.scale=(.11,.025,.065),        elif emotion=='sedih':,            mouth.scale=(.09,.025,.018),            mouth.rotation_euler[1]=math.pi,        elif emotion in ('terkejut','kaget','takut'):,            mouth.scale=(.055,.025,.075),        elif emotion=='marah':,            mouth.scale=(.12,.025,.022),        mouth.keyframe_insert('scale',frame=start),        mouth.keyframe_insert('rotation_euler',frame=start),        mouth.keyframe_insert('scale',frame=end),        mouth.keyframe_insert('rotation_euler',frame=end)    if emotion in ('senang','gembira'):
         for name,angle in (('arm.L',-.35),('arm.R',.35)):
             pb[name].rotation_euler[1]=angle
             pb[name].keyframe_insert('rotation_euler',frame=start)
