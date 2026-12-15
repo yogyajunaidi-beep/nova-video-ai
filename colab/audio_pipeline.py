@@ -121,7 +121,7 @@ def build_audio(project_path, output_dir, voice="id", rate=155, gap=0.25):
     subtitle_path = output / "NOVA_Subtitles.srt"
     subtitle_path.write_text("\n".join(subtitle_rows), encoding="utf-8")
     return {"audio": str(audio_path), "subtitles": str(subtitle_path),
-            "duration_seconds": round(cursor - (gap if gap > 0 else 0), 3),
+            "duration_seconds": round(cursor, 3),
             "segments": len(utterances)}
 
 
