@@ -118,8 +118,8 @@ def main() -> None:
     except urllib.error.HTTPError as exc:
         raise RuntimeError(f"Gagal mengunduh video (HTTP {exc.code}).") from None
 
-    if not data or not data[:64].lstrip().startswith(b""):
-        raise RuntimeError("Unduhan kosong atau tidak valid.")
+    if not data or data[:64].lstrip().startswith((b"{", b"<")):
+        raise RuntimeError("Unduhan kosong atau berisi respons teks, bukan file video.")
     OUTPUT_FILE.write_bytes(data)
     if OUTPUT_FILE.stat().st_size < 1024:
         OUTPUT_FILE.unlink(missing_ok=True)
