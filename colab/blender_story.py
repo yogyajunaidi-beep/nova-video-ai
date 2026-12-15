@@ -56,7 +56,8 @@ def rod(name, a, b, radius, mat):
     ob.modifiers.new("Normals", "WEIGHTED_NORMAL")
     return ob
 
-def make_stickman():
+def make_stickman(actor_id="main"):
+    before=set(bpy.context.scene.objects)
     white = material("Stickman_Head_White", (.96,.95,.91), .42)
     dark = material("Stickman_Limbs_Dark", (.025,.035,.055), .5)
     eye = material("Stickman_Eyes", (.008,.012,.02), .22)
@@ -65,7 +66,7 @@ def make_stickman():
     # Origin at feet. Parts are parented to an armature via rigid vertex groups.
     bpy.ops.object.armature_add(enter_editmode=True, location=(0,0,0))
     rig = bpy.context.object
-    rig.name = "NOVA_STICKMAN_RIG"
+    rig.name = "NOVA_STICKMAN_RIG_"+str(actor_id)
     bones = rig.data.edit_bones
     root = bones[0]; root.name = "root"; root.head=(0,0,.12); root.tail=(0,0,.75)
     def bone(name, head, tail, parent):
@@ -99,7 +100,8 @@ def make_stickman():
     attach(rod("Arm_R",(.32,0,1.42),(.82,0,.95),.075,dark),"arm.R")
     attach(rod("Leg_L",(-.17,0,.72),(-.22,0,.12),.085,dark),"leg.L")
     attach(rod("Leg_R",(.17,0,.72),(.22,0,.12),.085,dark),"leg.R")
-    return rig
+    parts=[o for o in bpy.context.scene.objects if o not in before]
+    return rig, parts
 
 def clear_stage():
     for ob in list(bpy.context.scene.objects):
@@ -224,10 +226,10 @@ def animate_actor(rig, action, start, end, fps):
         pb["arm.L"].keyframe_insert("rotation_euler",frame=start)
         pb["arm.R"].keyframe_insert("rotation_euler",frame=start)
 
-def scene_actor_spec(scene_spec):
-    """Read the source project's nested scene.tokoh format."""
+def scene_actor_specs(scene_spec):
+    """Read every character instance in the source project's scene.tokoh list."""
     cast = scene_spec.get("tokoh", [])
-    return cast[0] if isinstance(cast, list) and cast else {}
+    return [item for item in cast if isinstance(item, dict)] if isinstance(cast, list) else []
 
 def scene_action(scene_spec, actor):
     """Translate source pose/action vocabulary into procedural rig actions."""
@@ -279,8 +281,19 @@ def main():
     if not scenes: raise ValueError("proyek.json harus memiliki daftar 'adegan'.")
     os.makedirs(args.out,exist_ok=True)
     bpy.ops.object.select_all(action="SELECT"); bpy.ops.object.delete(use_global=False)
-    rig=make_stickman()
     scene=bpy.context.scene
+    actor_ids=[]
+    for shot in scenes:
+        for actor in scene_actor_specs(shot):
+            actor_id=str(actor.get("id","main"))
+            if actor_id not in actor_ids:
+                actor_ids.append(actor_id)
+    if not actor_ids:
+        actor_ids=["main"]
+    actors={}
+    for actor_id in actor_ids:
+        rig,parts=make_stickman(actor_id)
+        actors[actor_id]={"rig":rig,"parts":parts}
     fps=int(project.get("fps",30))
     if fps not in (30,60): raise ValueError("fps harus 30 atau 60.")
     width,height=project.get("ukuran",[1280,720])
@@ -311,7 +324,7 @@ def main():
     if sum(durations) > 60:
         raise ValueError("Total durasi proyek melebihi batas NOVA 60 detik.")
     for i,(sc,duration) in enumerate(zip(scenes,durations)):
-        actor=scene_actor_spec(sc)
+        shot_actors=scene_actor_specs(sc)
         start=cursor*fps+1; end=int((cursor+duration)*fps)
         # Keep prior set objects but hide them outside their shot.
         before=set(scene.objects)
@@ -323,12 +336,23 @@ def main():
             ob.hide_render=False; ob.keyframe_insert("hide_render",frame=start)
             ob.hide_render=False; ob.keyframe_insert("hide_render",frame=end)
             ob.hide_render=True; ob.keyframe_insert("hide_render",frame=end+1)
-        actor_x=float(actor.get("x",sc.get("x",0)))/300.0
-        rig.location=(actor_x,0,0)
-        rig.keyframe_insert("location",frame=start)
-        rig.location=(actor_x+.35,0,0)
-        rig.keyframe_insert("location",frame=end)
-        animate_actor(rig,scene_action(sc,actor),start,end,fps)
+        active_ids={str(a.get("id","main")) for a in shot_actors}
+        for actor_id,entry in actors.items():
+            is_active=actor_id in active_ids
+            for part in entry["parts"]:
+                part.hide_render=not is_active
+                part.keyframe_insert("hide_render",frame=start)
+                part.keyframe_insert("hide_render",frame=end)
+            if not is_active:
+                continue
+            actor=next(a for a in shot_actors if str(a.get("id","main"))==actor_id)
+            rig=entry["rig"]
+            actor_x=float(actor.get("x",0))/300.0
+            rig.location=(actor_x,0,0)
+            rig.keyframe_insert("location",frame=start)
+            rig.location=(actor_x+.35,0,0)
+            rig.keyframe_insert("location",frame=end)
+            animate_actor(rig,scene_action(sc,actor),start,end,fps)
         camera_x,camera_z=camera_settings(sc)
         cam.location=(camera_x,-10,camera_z)
         cam.rotation_euler=(Vector((float(sc.get("kamera_x",0)),0,1.25))-cam.location).to_track_quat("-Z","Y").to_euler()
