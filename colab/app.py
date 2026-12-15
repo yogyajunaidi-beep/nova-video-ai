@@ -1,4 +1,4 @@
-"""NOVA VIDEO AI prompt interface for a temporary Google Colab GPU session."""
+"""NOVA VIDEO AI: text-to-video application for a temporary Google Colab GPU session."""
 from __future__ import annotations
 
 import os
@@ -18,6 +18,7 @@ NEGATIVE_PROMPT = (
     "text, watermark, flicker, inconsistent character, noisy, abstract"
 )
 STYLE_PREFIXES = {
+    "Bebas / sesuai prompt": "",
     "Stickman 2D": "simple clean 2D stick figure animation, black line art, white background, ",
     "Kartun 2D": "clean colorful 2D cartoon animation, ",
     "Anime": "2D anime animation, ",
@@ -70,11 +71,11 @@ def main() -> None:
     import torch
     from diffusers.utils import export_to_video
 
-    print("[NOVA] Mengunduh/memuat model. Proses pertama kali dapat memakan waktu.", flush=True)
+    print("[NOVA] Memuat model text-to-video. Pertama kali dapat memakan waktu.", flush=True)
     pipe = build_pipeline()
-    print("[NOVA] Mesin siap.", flush=True)
+    print("[NOVA] Siap menerima prompt text-to-video.", flush=True)
 
-    def generate(prompt: str, style: str, ratio: str, steps: int):
+    def generate(prompt: str, style: str, ratio: str, steps: int, seed: int):
         prompt = (prompt or "").strip()
         if len(prompt) < 5:
             raise gr.Error("Tulis deskripsi video minimal 5 karakter.")
@@ -85,55 +86,63 @@ def main() -> None:
         }
         width, height = dimensions[ratio]
         final_prompt = STYLE_PREFIXES[style] + prompt
-        stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        stamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
         filename = OUTPUT_DIR / f"NOVA_{stamp}.mp4"
-        print(f"[NOVA] Memproses: {final_prompt}", flush=True)
+        print(f"[NOVA] Prompt: {final_prompt}", flush=True)
         try:
             with torch.inference_mode():
                 result = pipe(
                     prompt=final_prompt, negative_prompt=NEGATIVE_PROMPT,
                     width=width, height=height, num_frames=16,
                     num_inference_steps=int(steps), guidance_scale=7.5,
-                    generator=torch.Generator(device="cpu").manual_seed(int(datetime.now().timestamp()) % 2**31),
+                    generator=torch.Generator(device="cpu").manual_seed(int(seed)),
                 )
             export_to_video(result.frames[0], str(filename), fps=8)
             if not filename.exists() or filename.stat().st_size < 10_000:
                 raise RuntimeError("File video gagal dibuat atau ukurannya terlalu kecil.")
-            return str(filename), f"Berhasil: {filename.name} — {filename.stat().st_size:,} bytes", list_history()
+            return str(filename), f"Selesai: {filename.name} — {filename.stat().st_size:,} bytes", list_history()
         except Exception as exc:
             raise gr.Error(f"Gagal membuat video: {exc}") from exc
 
     with gr.Blocks(title="NOVA VIDEO AI", theme=gr.themes.Soft()) as demo:
         gr.Markdown(
-            "# ✨ NOVA VIDEO AI\n"
-            "Masukkan ide, pilih pengaturan, lalu tekan **Buat Video**. "
-            "Video tersimpan otomatis ke Google Drive."
+            "# ✨ NOVA VIDEO AI — TEXT TO VIDEO\n"
+            "Ubah deskripsi teks menjadi klip video. Tulis adegan dan gerakan yang kamu inginkan, "
+            "lalu tekan **Buat Video**."
         )
         with gr.Row():
             with gr.Column():
                 prompt = gr.Textbox(
-                    label="Deskripsi video", lines=5,
-                    placeholder="Contoh: satu stickman hitam berjalan dari kiri ke kanan lalu melambaikan tangan.",
-                    value="one black stickman walking from left to right, then waving, full body visible",
+                    label="Prompt video", lines=6,
+                    placeholder="Jelaskan subjek, aksi, latar, suasana, pencahayaan, dan gerakan kamera.",
+                    value="One black stickman walking from left to right, then waving, full body visible, clean white background",
                 )
-                style = gr.Dropdown(list(STYLE_PREFIXES), value="Stickman 2D", label="Gaya visual")
+                style = gr.Dropdown(
+                    list(STYLE_PREFIXES), value="Bebas / sesuai prompt",
+                    label="Gaya visual (arahan prompt)",
+                )
                 ratio = gr.Dropdown(
                     ["Landscape 16:9", "Portrait 9:16", "Persegi 1:1"],
                     value="Landscape 16:9", label="Rasio video",
                 )
-                steps = gr.Radio([16, 20, 25], value=20, label="Detail generasi (lebih tinggi = lebih lama)")
+                steps = gr.Radio([16, 20, 25], value=20, label="Langkah generasi (lebih tinggi biasanya lebih lama)")
+                seed = gr.Number(value=123, precision=0, label="Seed (angka untuk mengulang variasi)")
                 create = gr.Button("🎬 Buat Video", variant="primary")
             with gr.Column():
                 video = gr.Video(label="Hasil video", format="mp4")
                 status = gr.Textbox(label="Status", interactive=False)
-        gr.Markdown("### 🗂️ Riwayat video terbaru")
-        history = gr.Textbox(value=list_history(), label="Tersimpan di Google Drive", lines=6, interactive=False)
-        create.click(generate, inputs=[prompt, style, ratio, steps], outputs=[video, status, history])
+        gr.Markdown("### 🗂️ 10 video terakhir")
+        history = gr.Textbox(value=list_history(), label="Riwayat di Google Drive", lines=7, interactive=False)
+        create.click(
+            generate, inputs=[prompt, style, ratio, steps, seed],
+            outputs=[video, status, history],
+        )
         gr.Markdown(
-            "**Batas versi ini:** text-to-video, klip sekitar 2 detik (16 frame, 8 FPS). "
-            "Image-to-video, durasi panjang, dan beberapa model gaya belum diaktifkan karena perlu mesin/model tambahan. "
-            "Pilihan gaya adalah arahan prompt, bukan jaminan hasil. "
-            "Tautan Gradio hanya hidup selama sesi Colab aktif; jangan masukkan informasi rahasia."
+            "**Spesifikasi mesin saat ini:** 16 frame, 8 FPS (sekitar 2 detik), "
+            "resolusi 512×512 atau ukuran rasio yang dipilih. Model AnimateDiff + Stable Diffusion 1.5 "
+            "bersifat eksperimental; hasil gerakan dan kepatuhan prompt tidak selalu akurat. "
+            "Durasi dan resolusi lebih tinggi belum diaktifkan karena batas memori GPU gratis. "
+            "Tautan aplikasi sementara aktif selama sesi Colab; siapa pun yang memiliki tautan dapat membukanya."
         )
     demo.queue().launch(share=True, debug=True)
 
