@@ -53,7 +53,7 @@ def main() -> None:
     # CUDA/C++ source build and is not required here: Wan2.1 has a PyTorch
     # scaled_dot_product_attention fallback when FlashAttention is absent.
     # Keep Colab's preinstalled torch/torchvision; do not trigger a huge reinstall.
-    skipped = {"flash_attn", "gradio", "dashscope", "torch", "torchvision"}
+    skipped = {"flash_attn", "gradio", "torch", "torchvision"}
     install_lines = []
     for line in requirements.read_text(encoding="utf-8").splitlines():
         package = line.strip().split(";", 1)[0].split(">", 1)[0].split("=", 1)[0].split("<", 1)[0].strip()
