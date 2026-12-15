@@ -60,7 +60,7 @@ def main() -> None:
         if line.strip() and not line.lstrip().startswith("#") and package not in skipped:
             install_lines.append(line)
     filtered_requirements = WORK / "nova_wan_requirements.txt"
-    filtered_requirements.write_text("\\n".join(install_lines) + "\\n", encoding="utf-8")
+    filtered_requirements.write_text("\n".join(install_lines) + "\n", encoding="utf-8")
     run([sys.executable, "-m", "pip", "install", "-r", str(filtered_requirements)])
     run([sys.executable, "-m", "pip", "install", "-U", "huggingface_hub"])
 
