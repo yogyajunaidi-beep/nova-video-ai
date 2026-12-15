@@ -6,6 +6,7 @@ It maps prompt keywords to deterministic 3D stickman motion and exports MP4.
 from __future__ import annotations
 
 import math
+import os
 import re
 from datetime import datetime
 from pathlib import Path
@@ -15,6 +16,8 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.animation import FuncAnimation, FFMpegWriter
 import numpy as np
+import imageio_ffmpeg
+os.environ["PATH"] = str(Path(imageio_ffmpeg.get_ffmpeg_exe()).parent) + os.pathsep + os.environ.get("PATH", "")
 import ipywidgets as widgets
 from IPython.display import display, Video, clear_output
 
