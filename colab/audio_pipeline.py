@@ -95,7 +95,17 @@ def build_audio(project_path, output_dir, voice="id", rate=155, gap=0.25):
                 f"{utterance['speaker']}: {utterance['text']}\n"
             )
             concat_rows.append(wav_path)
-            cursor = end + gap
+            cursor = end
+            if index < len(utterances) and gap > 0:
+                silence_path = temp_dir / f"silence_{index:04}.wav"
+                with wave.open(str(wav_path), "rb") as source:
+                    params = source.getparams()
+                silence_frames = int(params.framerate * gap)
+                with wave.open(str(silence_path), "wb") as silence:
+                    silence.setparams(params)
+                    silence.writeframes(b"\\x00" * silence_frames * params.nchannels * params.sampwidth)
+                concat_rows.append(silence_path)
+                cursor += gap
 
         concat_file = temp_dir / "concat.txt"
         concat_file.write_text(
@@ -111,7 +121,7 @@ def build_audio(project_path, output_dir, voice="id", rate=155, gap=0.25):
     subtitle_path = output / "NOVA_Subtitles.srt"
     subtitle_path.write_text("\n".join(subtitle_rows), encoding="utf-8")
     return {"audio": str(audio_path), "subtitles": str(subtitle_path),
-            "duration_seconds": round(cursor - gap, 3),
+            "duration_seconds": round(cursor - (gap if gap > 0 else 0), 3),
             "segments": len(utterances)}
 
 
