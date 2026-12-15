@@ -1,34 +1,31 @@
 # NOVA VIDEO AI — Google Colab
 
-GitHub is the single source of truth for NOVA code. Colab is only the temporary GPU runtime.
+GitHub is the source of truth for NOVA code. Colab is used only to connect Google Drive and run the lightweight client.
 
-## Run NOVA from one notebook cell
+## Run NOVA
 
-1. Open a new Google Colab notebook.
-2. Select **Runtime → Change runtime type → T4 GPU** (if available).
-3. Add one new code cell and paste all four lines below exactly as shown. This version deliberately has no indented Python blocks, to avoid mobile paste errors.
+1. Open the existing Colab notebook.
+2. Keep Google Drive mounted, or run the first line below to mount it.
+3. Run this single cell:
 
 ```python
 from google.colab import drive; drive.mount("/content/drive")
-!git clone https://github.com/yogyajunaidi-beep/nova-video-ai.git /content/nova-video-ai || git -C /content/nova-video-ai pull origin main
-%cd /content/nova-video-ai
-!python colab/run_nova.py
+!git -C /content/nova-video-ai pull origin main
+!python /content/nova-video-ai/colab/run_nova.py
 ```
 
-The runner, installation steps, model download, generation command, and output check are maintained in `colab/run_nova.py` on GitHub. Do not manually edit those steps in Colab.
+The script asks for the Agnes API key using a hidden password-style prompt. Paste the key there; it is not printed, saved in the repository, or written to a file. Never paste the key into a notebook code cell or GitHub file.
 
-## First engine and limits
+## Cloud video engine
 
-- Initial engine: Wan2.1 T2V-1.3B, text-to-video, 480p.
-- First low-memory attempt: 9 frames and 8 sampling steps, with model offload and T5 on CPU.
-- If the Wan repository is already present in the active Colab runtime, the runner skips reinstalling its dependencies and reuses the downloaded checkpoint.
-- Image-to-video is not enabled in this first setup.
-- Free Colab GPU availability and session duration are limited. This is not always-on hosting.
-- The model download is several gigabytes and may take time.
-- Output target: `MyDrive/NOVA_VIDEO_AI/outputs/NOVA_video_pertama.mp4`.
+- Provider: Agnes AI API.
+- Model: `agnes-video-2.5-flash`.
+- First preset: text-to-video, 5 seconds, 720P, 16:9.
+- Output: `MyDrive/NOVA_VIDEO_AI/outputs/NOVA_video_pertama.mp4`.
+- Generation runs on the provider's cloud, not on the Colab GPU. The old Wan2.1 checkpoint is left untouched in the Colab runtime.
 
-## Important
+## Cost and availability
 
-A T4 being detected does not guarantee the model will fit or generation will complete. The runner reports an error rather than claiming success if the expected MP4 is missing. Do not upgrade to a paid tier automatically.
+The Flash model has been listed as a limited-time free/promotion model in public model references. This can change. Check the model and quota shown in your Agnes account before submitting. The script does not switch to a paid model or automatically upgrade anything. Shared free queues can be busy or reject requests, and usage limits may apply.
 
-Never put passwords, access tokens, or private credentials in this public repository. Review the official Wan2.1 repository and model license before commercial use: https://github.com/Wan-Video/Wan2.1
+Do not share your API key. If it is exposed, revoke it in the provider dashboard and create a new one.
