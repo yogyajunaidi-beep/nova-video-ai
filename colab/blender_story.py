@@ -182,6 +182,51 @@ def animate_actor(rig, action, start, end, fps):
         pb["arm.L"].keyframe_insert("rotation_euler",frame=start)
         pb["arm.R"].keyframe_insert("rotation_euler",frame=start)
 
+def scene_actor_spec(scene_spec):
+    """Read the source project's nested scene.tokoh format."""
+    cast = scene_spec.get("tokoh", [])
+    return cast[0] if isinstance(cast, list) and cast else {}
+
+def scene_action(scene_spec, actor):
+    """Translate source pose/action vocabulary into procedural rig actions."""
+    candidates = [actor.get("pose", "")] if isinstance(actor, dict) else []
+    if isinstance(actor, dict):
+        for item in actor.get("aksi", []):
+            if isinstance(item, dict):
+                candidates.extend([item.get("pose", ""), item.get("gaya", "")])
+    candidates.extend([scene_spec.get("aksi", ""), scene_spec.get("narasi", "")])
+    text = " ".join(str(x).lower() for x in candidates)
+    aliases = {
+        "melambai": ("lambai", "melambai", "menyapa"),
+        "berjalan": ("jalan", "berjalan"),
+        "lari": ("lari", "berlari"),
+        "menari": ("menari", "joget"),
+        "melompat": ("lompat", "melompat"),
+        "kaget": ("kaget", "terkejut"),
+    }
+    for action, words in aliases.items():
+        if any(word in text for word in words):
+            return action
+    return "diam"
+
+def scene_duration(scene_spec):
+    value = scene_spec.get("durasi", scene_spec.get("dur"))
+    if value is not None:
+        return float(value)
+    words = len(str(scene_spec.get("narasi", "")).split())
+    return max(4.0, min(9.0, words * 0.42))
+
+def camera_settings(scene_spec):
+    camera = scene_spec.get("kamera", {})
+    start = camera.get("awal", {}) if isinstance(camera, dict) else {}
+    if not isinstance(start, dict):
+        start = {}
+    x = float(start.get("x", 0)) / 300.0
+    zooms = {"sangat_lebar": .56, "lebar": .86, "penuh": 1.25,
+             "sedang": 1.9, "dekat": 3.0, "sangat_dekat": 5.2}
+    zoom = zooms.get(str(start.get("ukuran", "")).lower(), float(start.get("z", 1.0)))
+    return x, max(2.6, 4.2 / max(.55, zoom))
+
 def main():
     argv=sys.argv[sys.argv.index("--")+1:] if "--" in sys.argv else []
     ap=argparse.ArgumentParser()
@@ -218,10 +263,14 @@ def main():
         light=bpy.context.object; light.data.energy=power; light.data.shape="DISK"; light.data.size=size
         light.rotation_euler=(Vector((0,0,1.4))-light.location).to_track_quat("-Z","Y").to_euler()
     cursor=0
-    for i,sc in enumerate(scenes):
-        duration=float(sc.get("durasi",4))
-        if duration <= 0: raise ValueError("Durasi adegan harus lebih dari 0.")
-        start=cursor*fps+1; end=(cursor+duration)*fps
+    durations=[scene_duration(sc) for sc in scenes]
+    if any(d <= 0 for d in durations):
+        raise ValueError("Durasi adegan harus lebih dari 0.")
+    if sum(durations) > 60:
+        raise ValueError("Total durasi proyek melebihi batas NOVA 60 detik.")
+    for i,(sc,duration) in enumerate(zip(scenes,durations)):
+        actor=scene_actor_spec(sc)
+        start=cursor*fps+1; end=int((cursor+duration)*fps)
         # Keep prior set objects but hide them outside their shot.
         before=set(scene.objects)
         make_stage(str(sc.get("latar","studio")).lower(),str(sc.get("waktu","siang")).lower(),i)
@@ -231,16 +280,20 @@ def main():
             ob.hide_render=False; ob.keyframe_insert("hide_render",frame=start)
             ob.hide_render=False; ob.keyframe_insert("hide_render",frame=end)
             ob.hide_render=True; ob.keyframe_insert("hide_render",frame=end+1)
-        rig.location=(float(sc.get("x",0)),0,0)
+        actor_x=float(actor.get("x",sc.get("x",0)))/300.0
+        rig.location=(actor_x,0,0)
         rig.keyframe_insert("location",frame=start)
-        rig.location=(float(sc.get("x",0))+.35,0,0)
+        rig.location=(actor_x+.35,0,0)
         rig.keyframe_insert("location",frame=end)
-        animate_actor(rig,str(sc.get("aksi","diam")).lower(),start,end,fps)
-        cam.location=(float(sc.get("kamera_x",0)),-10,float(sc.get("kamera_z",4.2)))
+        animate_actor(rig,scene_action(sc,actor),start,end,fps)
+        camera_x,camera_z=camera_settings(sc)
+        cam.location=(camera_x,-10,camera_z)
         cam.rotation_euler=(Vector((float(sc.get("kamera_x",0)),0,1.25))-cam.location).to_track_quat("-Z","Y").to_euler()
         cam.keyframe_insert("location",frame=start); cam.keyframe_insert("rotation_euler",frame=start)
         cam.location.y=-8.8; cam.keyframe_insert("location",frame=end)
         title=sc.get("teks_judul","")
+        if not title and isinstance(sc.get("teks"), list) and sc["teks"]:
+            title=str(sc["teks"][0].get("isi",""))
         if title:
             bpy.ops.object.text_add(location=(-5,-1,4.7),rotation=(math.pi/2,0,0))
             txt=bpy.context.object; txt.name="ShotTitle_"+str(i+1); txt.data.body=str(title)[:90]
