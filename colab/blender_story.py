@@ -237,7 +237,7 @@ def main():
         rig.keyframe_insert("location",frame=end)
         animate_actor(rig,str(sc.get("aksi","diam")).lower(),start,end,fps)
         cam.location=(float(sc.get("kamera_x",0)),-10,float(sc.get("kamera_z",4.2)))
-        cam.rotation_euler=(Vector((float(sc.get("kamera_x",0),0,1.25))-cam.location).to_track_quat("-Z","Y").to_euler()
+        cam.rotation_euler=(Vector((float(sc.get("kamera_x",0)),0,1.25))-cam.location).to_track_quat("-Z","Y").to_euler()
         cam.keyframe_insert("location",frame=start); cam.keyframe_insert("rotation_euler",frame=start)
         cam.location.y=-8.8; cam.keyframe_insert("location",frame=end)
         title=sc.get("teks_judul","")
