@@ -16,7 +16,7 @@ from pathlib import Path
 
 def collect_utterances(project):
     items = []
-    for scene_index, scene in enumerate(project.get("adegan", []), 1):
+    for scene in project.get("adegan", []):
         narration = str(scene.get("narasi", "")).strip()
         if narration:
             items.append({"speaker": "Narator", "text": narration, "voice": "narrator"})
@@ -39,21 +39,18 @@ def collect_utterances(project):
                 dialogue = str(dialogue).strip() if dialogue else ""
                 if dialogue:
                     actor_id = str(actor.get("id", f"tokoh_{actor_index}"))
-                    items.append({
-                        "speaker": actor_id,
-                        "text": dialogue,
-                        "voice": actor_voice[actor_id],
-                    })
+                    items.append({"speaker": actor_id, "text": dialogue,
+                                  "voice": actor_voice[actor_id]})
         if has_balloons:
-            for balloon_index, balloon in enumerate(balloons, 1):
+            for balloon in balloons:
                 if not isinstance(balloon, dict):
                     continue
-                text = str(balloon.get("teks", "")).strip()
-                if not text:
+                line = str(balloon.get("teks", "")).strip()
+                if not line:
                     continue
                 speaker_id = str(balloon.get("oleh", "Narator"))
-                voice = actor_voice.get(speaker_id, "character_1")
-                items.append({"speaker": speaker_id, "text": text, "voice": voice})
+                items.append({"speaker": speaker_id, "text": line,
+                              "voice": actor_voice.get(speaker_id, "character_1")})
     return items
 
 
@@ -70,8 +67,12 @@ def srt_timestamp(seconds):
     return f"{hours:02}:{minutes:02}:{secs:02},{millis:03}"
 
 
+def subtitles_enabled(project):
+    """The story-package format uses subtitle=false to disable captions."""
+    return project.get("subtitle", True) is not False
+
+
 def silent_project_duration(project):
-    """Return scene timeline length for a project with no spoken lines."""
     total = 0.0
     for scene in project.get("adegan", []):
         value = scene.get("durasi", scene.get("dur"))
@@ -96,6 +97,7 @@ def build_audio(project_path, output_dir, voice="id", rate=155, gap=0.25):
     with open(project_path, encoding="utf-8") as stream:
         project = json.load(stream)
     utterances = collect_utterances(project)
+    captions = subtitles_enabled(project)
     output = Path(output_dir)
     output.mkdir(parents=True, exist_ok=True)
     subtitle_path = output / "NOVA_Subtitles.srt"
@@ -109,19 +111,17 @@ def build_audio(project_path, output_dir, voice="id", rate=155, gap=0.25):
             silence.setnchannels(1)
             silence.setsampwidth(2)
             silence.setframerate(sample_rate)
-            silence.writeframes(b"\x00\x00" * frames)
+            silence.writeframes(b"\\x00\\x00" * frames)
         subtitle_path.write_text("", encoding="utf-8")
         return {"audio": str(audio_path), "subtitles": str(subtitle_path),
                 "duration_seconds": round(duration, 3), "segments": 0,
-                "silent": True}
+                "silent": True, "subtitles_enabled": captions}
 
     engine = shutil.which("espeak-ng")
     if not engine:
         raise RuntimeError("NOVA membutuhkan espeak-ng untuk membuat narasi/dialog.")
-    subtitle_rows = []
-    concat_rows = []
+    subtitle_rows, concat_rows = [], []
     cursor = 0.0
-
     with tempfile.TemporaryDirectory(prefix="nova-audio-") as temp:
         temp_dir = Path(temp)
         for index, utterance in enumerate(utterances, 1):
@@ -132,19 +132,17 @@ def build_audio(project_path, output_dir, voice="id", rate=155, gap=0.25):
                 actor_number = int(utterance["voice"].rsplit("_", 1)[1])
                 pitch = max(28, min(72, 42 + actor_number * 9))
                 speed = max(125, min(185, rate + (actor_number % 3 - 1) * 8))
-            subprocess.run([
-                engine, "-v", voice, "-s", str(speed), "-p", str(pitch),
-                "-w", str(wav_path), utterance["text"]
-            ], check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+            subprocess.run([engine, "-v", voice, "-s", str(speed), "-p", str(pitch),
+                            "-w", str(wav_path), utterance["text"]],
+                           check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
             duration = wav_duration(wav_path)
             if duration <= 0:
                 raise RuntimeError(f"Audio kosong pada baris {index}.")
-            start = cursor
-            end = start + duration
-            subtitle_rows.append(
-                f"{index}\n{srt_timestamp(start)} --> {srt_timestamp(end)}\n"
-                f"{utterance['speaker']}: {utterance['text']}\n"
-            )
+            start, end = cursor, cursor + duration
+            if captions:
+                subtitle_rows.append(
+                    f"{index}\\n{srt_timestamp(start)} --> {srt_timestamp(end)}\\n"
+                    f"{utterance['speaker']}: {utterance['text']}\\n")
             concat_rows.append(wav_path)
             cursor = end
             if index < len(utterances) and gap > 0:
@@ -154,24 +152,19 @@ def build_audio(project_path, output_dir, voice="id", rate=155, gap=0.25):
                 silence_frames = int(params.framerate * gap)
                 with wave.open(str(silence_path), "wb") as silence:
                     silence.setparams(params._replace(nframes=0))
-                    silence.writeframes(b"\x00" * silence_frames * params.nchannels * params.sampwidth)
+                    silence.writeframes(b"\\x00" * silence_frames * params.nchannels * params.sampwidth)
                 concat_rows.append(silence_path)
                 cursor += gap
-
         concat_file = temp_dir / "concat.txt"
-        concat_file.write_text(
-            "".join(f"file '{p.as_posix()}'\n" for p in concat_rows),
-            encoding="utf-8"
-        )
-        subprocess.run([
-            ffmpeg, "-y", "-f", "concat", "-safe", "0", "-i",
-            str(concat_file), "-c:a", "pcm_s16le", str(audio_path)
-        ], check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-
-    subtitle_path.write_text("\n".join(subtitle_rows), encoding="utf-8")
+        concat_file.write_text("".join(f"file '{p.as_posix()}'\\n" for p in concat_rows),
+                               encoding="utf-8")
+        subprocess.run([ffmpeg, "-y", "-f", "concat", "-safe", "0", "-i",
+                        str(concat_file), "-c:a", "pcm_s16le", str(audio_path)],
+                       check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    subtitle_path.write_text("\\n".join(subtitle_rows), encoding="utf-8")
     return {"audio": str(audio_path), "subtitles": str(subtitle_path),
-            "duration_seconds": round(cursor, 3),
-            "segments": len(utterances), "silent": False}
+            "duration_seconds": round(cursor, 3), "segments": len(utterances),
+            "silent": False, "subtitles_enabled": captions}
 
 
 def main():
@@ -181,8 +174,8 @@ def main():
     parser.add_argument("--voice", default="id")
     parser.add_argument("--rate", type=int, default=155)
     args = parser.parse_args()
-    result = build_audio(args.project, args.out, args.voice, args.rate)
-    print(json.dumps(result, ensure_ascii=False))
+    print(json.dumps(build_audio(args.project, args.out, args.voice, args.rate),
+                     ensure_ascii=False))
 
 
 if __name__ == "__main__":
