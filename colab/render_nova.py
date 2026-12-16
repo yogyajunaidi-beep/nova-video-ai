@@ -60,18 +60,25 @@ def main():
         filters.append(f"tpad=stop_mode=clone:stop_duration={audio_duration-video_duration:.3f}")
     elif video_duration > audio_duration:
         audio_filters.append(f"apad=pad_dur={video_duration-audio_duration:.3f}")
-    command = [ffmpeg, "-y", "-i", str(silent_video), "-i", audio["audio"],
-               "-i", audio["subtitles"]]
+    subtitles_enabled = bool(audio.get("subtitles_enabled", True))
+    command = [ffmpeg, "-y", "-i", str(silent_video), "-i", audio["audio"]]
+    if subtitles_enabled:
+        command += ["-i", audio["subtitles"]]
     if filters:
         command += ["-vf", ",".join(filters)]
     if audio_filters:
         command += ["-af", ",".join(audio_filters)]
+    command += ["-map", "0:v:0", "-map", "1:a:0"]
+    if subtitles_enabled:
+        command += ["-map", "2:0"]
     command += [
-        "-map", "0:v:0", "-map", "1:a:0", "-map", "2:0",
         "-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
         "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k",
-        "-c:s", "mov_text", "-shortest", "-movflags", "+faststart",
-        str(final_video)
+    ]
+    if subtitles_enabled:
+        command += ["-c:s", "mov_text"]
+    command += [
+        "-shortest", "-movflags", "+faststart", str(final_video)
     ]
     subprocess.run(command, check=True)
     final_duration = probe_duration(ffprobe, final_video)
