@@ -157,6 +157,8 @@ def test_scene_duration_expands_when_speech_exceeds_scene(tmp_path, monkeypatch)
     assert result["dialogue_timeline"][1]["start"] >= 2.0
     assert result["dialogue_timeline"][0]["text"] == "Halo."
     assert result["dialogue_timeline"][1]["text"] == "Percakapan panjang."
+    assert result["dialogue_timeline"][0]["mouth_cue_source"] == "text_fallback"
+    assert result["dialogue_timeline"][0]["mouth_cues"]
 
 
 
