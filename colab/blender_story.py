@@ -191,7 +191,7 @@ def make_story_props(scene_spec, idx, actor_rigs=None):
             color = tuple(max(0,min(1,float(c)/255.0)) for c in color[:3])
         mat = material("StoryProp_"+str(idx)+"_"+str(j), color)
         if kind in ("bola", "bintang", "hati", "bunga"):
-            sphere("StoryProp_"+kind+"_"+str(idx)+"_"+str(j),(x,-.25,1.0+y),(scale,scale,scale),mat)
+            ob=sphere("StoryProp_"+kind+"_"+str(idx)+"_"+str(j),(x,-.25,1.0+y),(scale,scale,scale),mat)
         else:
             bpy.ops.mesh.primitive_cube_add(size=1, location=(x,-.25,1.0+y))
             ob=bpy.context.object; ob.name="StoryProp_"+kind+"_"+str(idx)+"_"+str(j)
