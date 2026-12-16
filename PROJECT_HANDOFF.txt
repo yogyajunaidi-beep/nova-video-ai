@@ -123,3 +123,11 @@ Tujuan: catatan pemulihan konteks agar pekerjaan dapat dilanjutkan di obrolan ba
   URL: https://github.com/yogyajunaidi-beep/nova-video-ai/actions/runs/49715132532
 - Catatan: belum boleh menyatakan perubahan kamera lulus render end-to-end sampai run 49715229702 selesai success. Jika gagal, baca log job integrasi dan perbaiki penyebab aktual.
 - Batasan audit: konflik kamera vs incoming transition (zoom/iris/flash) belum diubah; fade compositor tidak mengubah transform kamera. Evaluasi interaksi transition/camera-motion secara terpisah setelah smoke-render perubahan ini.
+
+
+15. Incoming transition and camera-motion sequencing (2026-12-16)
+- Audit found incoming transitions and authored camera motion both keyframed the same camera transform/lens channels during the opening frames of a shot. The scene loop previously called camera motion first and incoming transition second, allowing the later transition keys to overwrite overlapping motion keys (or vice versa if reordered).
+- Commit: f51cd769b16148f2373b95a03dececdc641925d9 (Sequence incoming transitions before camera motion).
+- The scene loop now schedules supported incoming transitions first, then delays authored camera motion until one frame after the transition interval. Transition duration uses the same clamped 0.1–2.0 second range and 0.6 second default as the transition renderer. If no supported transition is present, camera motion starts at the original scene start. If the transition consumes the entire shot, no camera motion keys are added for that shot.
+- Validation status at handoff update: commit pushed; Actions run not yet visible. The prior camera-overlap guard commit 0e67ba32b703e7fd2b0ccee67b9086552f883021 and handoff run 2ac21bc9c493d282d94a626f608a694baf71f104 both passed complete CI/integration render.
+- Remaining limitation: this sequencing prevents competing opening keyframes but is a conservative serial composition, not simultaneous blending of transition and camera motion. Visual quality still requires human review.
