@@ -52,7 +52,8 @@
               "t": 1.2,
               "durasi": 0.5,
               "pose": "tunjuk",
-              "ekspresi": "bingung"
+              "ekspresi": "bingung",
+              "hadap": "kanan"
             }
           ],
           "hadap": "kiri"
