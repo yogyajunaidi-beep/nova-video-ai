@@ -65,7 +65,21 @@
           "x": 0,
           "y": -300,
           "z": 0.86
-        }
+        },
+        "gerak": [
+          {
+            "jenis": "crane",
+            "t": 0.15,
+            "dur": 0.45,
+            "arah": "atas",
+            "tinggi": 45
+          },
+          {
+            "jenis": "punch",
+            "t": 0.9,
+            "dur": 0.35
+          }
+        ]
       },
       "benda": [
         {
