@@ -243,6 +243,39 @@ def make_speech_balloons(scene_spec, actors, scene_start, scene_end, fps, idx):
             ob.keyframe_insert("hide_render", frame=finish+1)
 
 
+def make_timed_text(scene_spec, scene_start, scene_end, fps, idx):
+    """Render timed on-screen captions from source-format teks[] entries."""
+    entries = scene_spec.get("teks", [])
+    if not isinstance(entries, list): return
+    shot_duration = max(0.0, (scene_end-scene_start)/float(fps))
+    positions = {"atas":(-4.4,3.9), "tengah":(-4.4,1.8), "bawah":(-4.4,-0.2), "kiri":(-5.4,1.8), "kanan":(1.4,1.8)}
+    colors = {"putih":(1,1,1), "hitam":(.015,.015,.02), "merah":(.85,.06,.06), "biru":(.05,.2,.9), "kuning":(1,.75,.04), "hijau":(.05,.65,.18)}
+    for j, item in enumerate(entries):
+        if not isinstance(item, dict) or not str(item.get("isi", "")).strip(): continue
+        at = max(0.0, float(item.get("t", 0) or 0))
+        begin = min(scene_end, scene_start + int(round(at*fps)))
+        until = item.get("sampai")
+        finish_sec = float(until) if until is not None else min(shot_duration, at+3.0)
+        finish = min(scene_end, scene_start + int(round(finish_sec*fps)))
+        if finish <= begin: continue
+        x,z = positions.get(str(item.get("posisi", "atas")).lower(), positions["atas"])
+        raw = item.get("warna", "putih")
+        if isinstance(raw, str): color = colors.get(raw.lower(), (1,1,1))
+        elif isinstance(raw, (list,tuple)) and len(raw)>=3: color=tuple(max(0,min(1,float(c)/255.0)) for c in raw[:3])
+        else: color=(1,1,1)
+        bpy.ops.object.text_add(location=(x,-1.05,z), rotation=(math.pi/2,0,0))
+        label=bpy.context.object; label.name="NOVA_TimedText_"+str(idx)+"_"+str(j)
+        label.data.body=str(item.get("isi", ""))[:120]
+        label.data.size=max(.12,min(.65,float(item.get("ukuran",32))/100.0))
+        label.data.align_x="CENTER"
+        label.data.materials.append(material("NOVA_TimedTextMat_"+str(idx)+"_"+str(j),color))
+        label.rotation_euler.rotate_axis("Y", math.radians(float(item.get("sudut",0) or 0)))
+        label.hide_render=True; label.keyframe_insert("hide_render",frame=1)
+        label.hide_render=False; label.keyframe_insert("hide_render",frame=begin)
+        label.hide_render=False; label.keyframe_insert("hide_render",frame=finish)
+        label.hide_render=True; label.keyframe_insert("hide_render",frame=min(scene_end+1,finish+1))
+
+
 def make_actor_accessories(actor, rig, scene_start, scene_end, idx):
     """Create simple stickman backpack and handheld prop from ZIP actor fields."""
     made = []
@@ -779,8 +812,6 @@ def main():
         animate_camera_motion(cam, sc, start, end, fps, float(sc.get("kamera_x", 0)) / 300.0)
         animate_incoming_transition(cam, sc, start, end, fps, i)
         title=sc.get("teks_judul","")
-        if not title and isinstance(sc.get("teks"), list) and sc["teks"]:
-            title=str(sc["teks"][0].get("isi",""))
         if title:
             bpy.ops.object.text_add(location=(-5,-1,4.7),rotation=(math.pi/2,0,0))
             txt=bpy.context.object; txt.name="ShotTitle_"+str(i+1); txt.data.body=str(title)[:90]
@@ -789,6 +820,7 @@ def main():
             txt.hide_render=False; txt.keyframe_insert("hide_render",frame=start)
             txt.hide_render=False; txt.keyframe_insert("hide_render",frame=end)
             txt.hide_render=True; txt.keyframe_insert("hide_render",frame=end+1)
+        make_timed_text(sc, start, end, fps, i)
         make_speech_balloons(sc, actors, start, end, fps, i)
         cursor += duration
     total_frames=max(1,int(math.ceil(cursor*fps)))
