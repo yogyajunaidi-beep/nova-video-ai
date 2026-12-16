@@ -645,6 +645,8 @@ def animate_speech_mouth(rig, intervals, scene_start, scene_end, fps):
     shape_factors = {
         "A": (1.0, 2.6), "I": (0.78, 1.45),
         "O": (1.25, 2.0), "U": (1.10, 1.65),
+        # Bilabial consonants (M/B/P): lips meet briefly.
+        "CLOSED": (0.35, 0.12),
     }
     for interval in intervals:
         if isinstance(interval, dict):
