@@ -39,12 +39,24 @@ def test_missing_scene_duration_uses_renderer_fallback():
 
 
 def test_audio_pipeline_accepts_scene_without_explicit_duration(tmp_path, monkeypatch):
+    import subprocess
     project_path = tmp_path / "implicit_duration.json"
     project_path.write_text(json.dumps({
         "adegan": [{"narasi": "Stickman berjalan santai di taman."}]
     }), encoding="utf-8")
     monkeypatch.setattr("colab.audio_pipeline.shutil.which",
-                        lambda name: "/usr/bin/ffmpeg" if name == "ffmpeg" else None)
+                        lambda name: "ffmpeg" if name == "ffmpeg" else "espeak-ng")
+    def fake_run(command, **kwargs):
+        if "-w" in command:
+            path = command[command.index("-w") + 1]
+            with wave.open(path, "wb") as wav:
+                wav.setnchannels(1)
+                wav.setsampwidth(2)
+                wav.setframerate(22050)
+                wav.writeframes(b"\\x00\\x00" * 22050)
+        return subprocess.CompletedProcess(command, 0)
+    monkeypatch.setattr("colab.audio_pipeline.subprocess.run", fake_run)
+    monkeypatch.setattr("colab.audio_pipeline.wav_duration", lambda path: 1.0)
     result = build_audio(project_path, tmp_path / "out")
     assert result["duration_seconds"] == 4.0
     assert result["scene_durations"] == [4.0]
@@ -59,7 +71,7 @@ def test_subtitle_setting_matches_story_package_format():
 def test_silent_project_builds_valid_silence_and_empty_srt(tmp_path, monkeypatch):
     project_path = tmp_path / "silent.json"
     project_path.write_text(json.dumps({"adegan": [{"durasi": 1.5}]}), encoding="utf-8")
-    monkeypatch.setattr("colab.audio_pipeline.shutil.which", lambda name: "/usr/bin/ffmpeg")
+    monkeypatch.setattr("colab.audio_pipeline.shutil.which", lambda name: "ffmpeg" if name == "ffmpeg" else None)
     result = build_audio(project_path, tmp_path / "out")
     assert result["segments"] == 0 and result["silent"] is True
     assert result["duration_seconds"] == 1.5
@@ -116,7 +128,7 @@ def test_scene_duration_expands_when_speech_exceeds_scene(tmp_path, monkeypatch)
         {"durasi": 2, "narasi": "Adegan berikutnya."}
     ]}), encoding="utf-8")
     monkeypatch.setattr("colab.audio_pipeline.shutil.which",
-                        lambda name: "/usr/bin/ffmpeg" if name == "ffmpeg" else "/usr/bin/espeak-ng")
+                        lambda name: "ffmpeg" if name == "ffmpeg" else "espeak-ng")
     def fake_run(command, **kwargs):
         if "-w" in command:
             path = command[command.index("-w") + 1]
