@@ -521,6 +521,20 @@ def animate_actor(rig, action, start, end, fps, expression='netral'):
     }
     head=pb['head']
     head.rotation_euler=emotion_pose.get(emotion,(0,0,0))
+    brow_offsets={
+        'senang': (0.035,0.035), 'gembira': (0.035,0.035),
+        'sedih': (-0.035,-0.035), 'marah': (-0.025,-0.025),
+        'takut': (0.055,0.055), 'terkejut': (0.075,0.075),
+        'kaget': (0.075,0.075), 'bingung': (0.055,-0.025),
+        'netral': (0.0,0.0)
+    }
+    brows=[ob for ob in rig.children if ob.name.startswith('Brow_')]
+    for brow,dz in zip(brows,brow_offsets.get(emotion,(0.0,0.0))):
+        if not hasattr(brow,'_nova_base_location'):
+            brow['_nova_base_z']=float(brow.location.z)
+        brow.location.z=float(brow.get('_nova_base_z',brow.location.z))+dz
+        brow.keyframe_insert('location',frame=start)
+        brow.keyframe_insert('location',frame=end)
     head.keyframe_insert('rotation_euler',frame=start)
     head.keyframe_insert('rotation_euler',frame=end)
     mouth=next((ob for ob in rig.children if ob.name.startswith('Mouth')),None)
@@ -1178,7 +1192,6 @@ def main():
             ]
             animate_speech_mouth(rig, speech_intervals, start, end, fps)
             animate_eye_blinks(rig, start, end, fps)
-            animate_speech_expression(rig, speech_intervals, start, end, fps, actor.get("ekspresi", actor.get("emosi", "netral")))
             make_actor_accessories(actor, rig, start, end, i)
             make_actor_comic_effects(actor, rig, start, end, i)
 
