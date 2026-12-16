@@ -25,3 +25,11 @@
 - Hasil inspeksi: orientasi karakter ke kamera dan jarak antar karakter tampak baik pada frame percakapan. Balon yang diperkecil sebelumnya tidak lagi menutupi wajah, tetapi dipindah terlalu tinggi; bagian balon terlihat terpotong di tepi atas frame dan teks tidak terbaca pada sampel. Perubahan ini belum memenuhi kualitas visual.
 - Koreksi terbaru: balon dikembalikan ke posisi z+3.0, ukurannya diperkecil lagi menjadi (.78, .07, .28), dan teks diposisikan z+2.92. Commit: 9c444a00c5c991c886f1b7db89bfe2b5141ba22c. Menunggu CI dan pemeriksaan artifact terbaru.
 - Catatan validasi: hanya empat frame sampling setiap 2 detik yang ditinjau. Belum dilakukan evaluasi semua frame, pembacaan OCR balon, atau sinkronisasi mulut terhadap audio secara manusiawi. Jangan klaim lip-sync visual akurat.
+
+
+34. HASIL TINJAUAN KOREKSI BALON DIALOG — 2026-12-16 06:25 UTC
+- CI run 49733563661 untuk commit 9c444a00c5c991c886f1b7db89bfe2b5141ba22c completed/success; job syntax dan integration-smoke keduanya sukses. Artifact nova-lipsync-review ID 16968254207 berhasil diunduh dan empat frame (interval 2 detik) dibuka serta diperiksa.
+- Koreksi posisi/ukuran efektif: kedua balon sekarang terlihat utuh di dalam frame, teks dapat dibaca pada sampel, dan tidak menutupi wajah karakter. Ukuran/posisi balon jauh lebih proporsional dibanding iterasi sebelumnya.
+- Karakter terlihat saling berhadapan saat awal adegan, lalu menghadap kamera pada saat dialog. Dua karakter memenuhi frame dengan baik. Masih ada ruang perbaikan pada komposisi latar dan animasi/pose, tetapi tidak menghalangi tujuan smoke test saat ini.
+- Penilaian terbatas pada empat frame sampel. Belum dilakukan pemeriksaan setiap frame, OCR otomatis, atau pengukuran sinkronisasi bibir terhadap fonem audio. Status visual balon dinilai membaik/lulus pada sampel; akurasi lip-sync belum dinyatakan tervalidasi.
+- Commit perbaikan balon: 9c444a00c5c991c886f1b7db89bfe2b5141ba22c. Handoff ini ditulis setelah inspeksi artifact.
