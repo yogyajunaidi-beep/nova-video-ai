@@ -248,3 +248,13 @@ Tujuan: catatan pemulihan konteks agar pekerjaan dapat dilanjutkan di obrolan ba
   URL: https://github.com/yogyajunaidi-beep/nova-video-ai/actions/runs/49718659950
 - Batasan: bobot tanda baca adalah heuristik penjadwalan dari teks, bukan deteksi jeda aktual dari audio. Estimator tetap tidak melakukan forced alignment, pengenalan fonem, atau analisis waveform. Render CI membuktikan pipeline berhasil menghasilkan video, bukan ketepatan visual gerak mulut yang telah dinilai manusia.
 - Berikutnya: pertahankan tes regresi ini; evaluasi frame render dan sinkronisasi audio secara visual/auditori sebelum mengklaim kualitas lip-sync. Peningkatan selanjutnya yang lebih bermakna adalah audio-to-phoneme alignment bila dependensi/model yang sesuai dapat dijalankan dengan biaya dan sumber daya yang wajar.
+
+
+27. PAUSE-AWARE LIP-SYNC CUES — 2026-12-16 04:31 UTC
+- Commit a15d7ca1f5d2971dff55014f5fac2e50bea71454 updates colab/lip_sync.py with _timing_position(): normalized character offsets include heuristic pause weights for punctuation. Comma=2 extra units; semicolon/colon=3; period/question/exclamation=4. Vowel, diphthong, and M/B/P closure cues use the weighted timeline.
+- Commit 17ec6e2c819854be3354d1ee350de761fa274959 updates tests/test_audio_pipeline.py with regression coverage for plain space vs comma vs period timing.
+- Validation run 49718659950 completed success: syntax job (compile, unit tests, sample JSON) and integration-smoke (full Blender CPU render with speech/subtitles) both succeeded.
+  URL: https://github.com/yogyajunaidi-beep/nova-video-ai/actions/runs/49718659950
+- Latest main run 49718850063 also completed success for both jobs after the handoff commit.
+  URL: https://github.com/yogyajunaidi-beep/nova-video-ai/actions/runs/49718850063
+- Limitation: punctuation weighting is a coarse text heuristic. It does not measure actual pause durations in generated audio or align phonemes acoustically; visual mouth motion still needs frame-level review.
