@@ -530,7 +530,7 @@ def animate_actor(rig, action, start, end, fps, expression='netral'):
     }
     brows=[ob for ob in rig.children if ob.name.startswith('Brow_')]
     for brow,dz in zip(brows,brow_offsets.get(emotion,(0.0,0.0))):
-        if not hasattr(brow,'_nova_base_location'):
+        if '_nova_base_z' not in brow:
             brow['_nova_base_z']=float(brow.location.z)
         brow.location.z=float(brow.get('_nova_base_z',brow.location.z))+dz
         brow.keyframe_insert('location',frame=start)
