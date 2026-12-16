@@ -1,73 +1,64 @@
 {
-  "judul": "NOVA Smoke Test",
+  "judul": "NOVA Visual Smoke Test",
   "ukuran": [
-    320,
-    180
+    640,
+    360
   ],
   "fps": 30,
   "adegan": [
     {
-      "durasi": 2,
+      "durasi": 6,
       "latar": "taman",
       "waktu": "siang",
-      "narasi": "Dua stickman bertemu di taman.",
+      "narasi": "Dua stickman bertemu di taman dan saling menyapa.",
       "tokoh": [
         {
           "id": "tokoh_a",
-          "x": -180,
+          "x": -90,
           "pose": "diam",
           "ekspresi": "senang",
           "aksi": [
             {
-              "t": 0.4,
-              "durasi": 0.5,
+              "t": 1,
+              "durasi": 1,
               "pose": "berjalan",
               "gaya": "berjalan",
-              "ke_x": -60,
+              "ke_x": -35,
               "ekspresi": "senang",
-              "ke_y": 35,
               "lihat": "kanan"
             },
             {
-              "kata": "bertemu",
-              "durasi": 0.4,
+              "t": 2.2,
+              "durasi": 0.7,
               "pose": "melambai",
               "ekspresi": "gembira",
               "bicara": true
             }
-          ],
-          "masuk": "kiri",
-          "keluar": "kanan",
-          "ransel": true,
-          "bawa": "hp",
-          "efek": [
-            "tanda_seru",
-            "bintang",
-            "keringat"
           ]
         },
         {
           "id": "tokoh_b",
-          "x": 180,
-          "pose": "tunjuk",
-          "ekspresi": "terkejut",
+          "x": 90,
+          "pose": "diam",
+          "ekspresi": "senang",
           "aksi": [
             {
-              "t": 0.6,
-              "durasi": 0.4,
-              "pose": "kaget",
-              "ekspresi": "terkejut",
-              "ke_y": -20
+              "t": 1.3,
+              "durasi": 0.7,
+              "pose": "berjalan",
+              "gaya": "berjalan",
+              "ke_x": 35,
+              "ekspresi": "senang",
+              "lihat": "kiri"
             },
             {
-              "t": 1.2,
-              "durasi": 0.5,
-              "pose": "tunjuk",
-              "ekspresi": "bingung",
-              "hadap": "kanan"
+              "t": 3,
+              "durasi": 0.6,
+              "pose": "melambai",
+              "ekspresi": "gembira",
+              "bicara": true
             }
-          ],
-          "hadap": "kiri"
+          ]
         }
       ],
       "kamera": {
@@ -77,275 +68,45 @@
           "y": -300,
           "z": 0.86
         },
-        "gerak": [
-          {
-            "jenis": "crane",
-            "t": 0.15,
-            "dur": 0.45,
-            "arah": "atas",
-            "tinggi": 45
-          },
-          {
-            "jenis": "punch",
-            "t": 0.9,
-            "dur": 0.35
-          },
-          {
-            "jenis": "tilt",
-            "t": 1.35,
-            "dur": 0.3,
-            "dy": 35
-          },
-          {
-            "jenis": "miring",
-            "t": 1.75,
-            "dur": 0.25,
-            "r": 3
-          },
-          {
-            "jenis": "terbang",
-            "t": 2.05,
-            "dur": 0.4,
-            "dip": 0.2,
-            "ke": {
-              "x": 25,
-              "y": 90,
-              "z": 2.8
-            }
-          },
-          {
-            "jenis": "potong",
-            "t": 2.55,
-            "dur": 0.1,
-            "ke": {
-              "x": 0,
-              "y": 86,
-              "z": 2.4
-            }
-          },
-          {
-            "jenis": "whip",
-            "t": 2.8,
-            "dur": 0.38,
-            "arah": "kiri",
-            "ke": {
-              "x": -40
-            }
-          }
-        ]
+        "gerak": []
       },
       "benda": [
         {
           "jenis": "bola",
-          "x": 20,
-          "y": 35,
-          "skala": 1.1,
+          "x": 0,
+          "y": 0,
+          "skala": 0.55,
           "warna": "kuning",
-          "t": 0.3,
-          "sampai": 1.6,
-          "dx": 75,
-          "dy": 20,
-          "melayang": true,
-          "ikut": "tokoh_a",
-          "lapis": "depan"
+          "t": 0,
+          "sampai": 6
         }
       ],
       "balon": [
         {
           "oleh": "tokoh_a",
           "teks": "Halo! Apa kabar?",
-          "kata": "bertemu",
-          "durasi": 0.8,
-          "ukuran": 28
+          "t": 2.2,
+          "durasi": 1.2,
+          "ukuran": 22
         },
         {
           "oleh": "tokoh_b",
           "teks": "Aku baik!",
-          "t": 1.1,
-          "durasi": 0.6,
-          "ukuran": 28
+          "t": 3.4,
+          "durasi": 1,
+          "ukuran": 22
         }
       ],
       "teks": [
         {
-          "isi": "MEREKA BERTEMU",
-          "t": 0.1,
-          "sampai": 0.8,
+          "isi": "DUA SAHABAT BERTEMU",
+          "t": 0.3,
+          "sampai": 2,
           "posisi": "atas",
           "warna": "kuning",
-          "ukuran": 32
+          "ukuran": 24
         }
       ]
-    },
-    {
-      "durasi": 0.35,
-      "latar": "taman",
-      "waktu": "siang",
-      "narasi": "Dua stickman bertemu di taman.",
-      "tokoh": [],
-      "kamera": {
-        "awal": {
-          "ukuran": "lebar",
-          "x": 0,
-          "y": -300,
-          "z": 0.86
-        },
-        "gerak": []
-      },
-      "benda": [
-        {
-          "jenis": "bola",
-          "x": 20,
-          "y": 35,
-          "skala": 1.1,
-          "warna": "kuning",
-          "t": 0.3,
-          "sampai": 1.6,
-          "dx": 75,
-          "dy": 20,
-          "melayang": true,
-          "ikut": "tokoh_a"
-        }
-      ],
-      "transisi": "potong"
-    },
-    {
-      "durasi": 1.2,
-      "latar": "taman",
-      "waktu": "siang",
-      "narasi": "Dua stickman bertemu di taman.",
-      "tokoh": [],
-      "kamera": {
-        "awal": {
-          "ukuran": "lebar",
-          "x": 0,
-          "y": -300,
-          "z": 0.86
-        },
-        "gerak": [
-          {
-            "jenis": "push",
-            "t": 0.05,
-            "dur": 0.3
-          }
-        ]
-      },
-      "benda": [
-        {
-          "jenis": "bola",
-          "x": 20,
-          "y": 35,
-          "skala": 1.1,
-          "warna": "kuning",
-          "t": 0.3,
-          "sampai": 1.6,
-          "dx": 75,
-          "dy": 20,
-          "melayang": true,
-          "ikut": "tokoh_a"
-        }
-      ],
-      "transisi": {
-        "jenis": "zoom",
-        "dur": 0.25,
-        "kali": 1.5
-      }
-    },
-    {
-      "durasi": 0.35,
-      "latar": "taman",
-      "waktu": "siang",
-      "narasi": "Dua stickman bertemu di taman.",
-      "tokoh": [],
-      "kamera": {
-        "awal": {
-          "ukuran": "lebar",
-          "x": 0,
-          "y": -300,
-          "z": 0.86
-        },
-        "gerak": []
-      },
-      "benda": [
-        {
-          "jenis": "bola",
-          "x": 20,
-          "y": 35,
-          "skala": 1.1,
-          "warna": "kuning",
-          "t": 0.3,
-          "sampai": 1.6,
-          "dx": 75,
-          "dy": 20,
-          "melayang": true,
-          "ikut": "tokoh_a"
-        }
-      ],
-      "transisi": "kedip"
-    },
-    {
-      "durasi": 0.35,
-      "latar": "taman",
-      "waktu": "siang",
-      "narasi": "Dua stickman bertemu di taman.",
-      "tokoh": [],
-      "kamera": {
-        "awal": {
-          "ukuran": "lebar",
-          "x": 0,
-          "y": -300,
-          "z": 0.86
-        },
-        "gerak": []
-      },
-      "benda": [
-        {
-          "jenis": "bola",
-          "x": 20,
-          "y": 35,
-          "skala": 1.1,
-          "warna": "kuning",
-          "t": 0.3,
-          "sampai": 1.6,
-          "dx": 75,
-          "dy": 20,
-          "melayang": true,
-          "ikut": "tokoh_a"
-        }
-      ],
-      "transisi": "iris"
-    },
-    {
-      "durasi": 0.35,
-      "latar": "taman",
-      "waktu": "siang",
-      "narasi": "Dua stickman bertemu di taman.",
-      "tokoh": [],
-      "kamera": {
-        "awal": {
-          "ukuran": "lebar",
-          "x": 0,
-          "y": -300,
-          "z": 0.86
-        },
-        "gerak": []
-      },
-      "benda": [
-        {
-          "jenis": "bola",
-          "x": 20,
-          "y": 35,
-          "skala": 1.1,
-          "warna": "kuning",
-          "t": 0.3,
-          "sampai": 1.6,
-          "dx": 75,
-          "dy": 20,
-          "melayang": true,
-          "ikut": "tokoh_a"
-        }
-      ],
-      "transisi": "wipe"
     }
   ]
 }
