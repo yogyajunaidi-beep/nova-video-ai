@@ -289,10 +289,6 @@ def scene_actor_specs(scene_spec):
 def scene_action(scene_spec, actor):
     """Translate source pose/action vocabulary into procedural rig actions."""
     candidates = [actor.get("pose", "")] if isinstance(actor, dict) else []
-    if isinstance(actor, dict):
-        for item in actor.get("aksi", []):
-            if isinstance(item, dict):
-                candidates.extend([item.get("pose", ""), item.get("gaya", "")])
     candidates.extend([scene_spec.get("aksi", ""), scene_spec.get("narasi", "")])
     text = " ".join(str(x).lower() for x in candidates)
     aliases = {
@@ -322,6 +318,71 @@ def scene_action(scene_spec, actor):
         if any(word in text for word in words):
             return action
     return "diam"
+
+def animate_actor_sequence(rig, actor, scene_spec, scene_start, scene_end, fps):
+    """Animate the base pose plus timed actor.aksi[] events (seconds from shot start)."""
+    base_pose = scene_action(scene_spec, actor)
+    base_expression = actor.get("ekspresi", actor.get("emosi", scene_spec.get("emosi", "netral")))
+    events = actor.get("aksi", [])
+    if not isinstance(events, list):
+        events = []
+    scheduled = []
+    cursor_seconds = 0.0
+    for order, item in enumerate(events):
+        if not isinstance(item, dict):
+            continue
+        if "t" in item:
+            at = max(0.0, float(item.get("t", 0)))
+        elif "kata" in item:
+            print("[NOVA_UNSUPPORTED_KEYWORD_TRIGGER]", actor.get("id", "main"), item.get("kata"))
+            continue
+        else:
+            at = cursor_seconds
+        duration = max(0.0, float(item.get("durasi", item.get("dur", 0)) or 0))
+        scheduled.append((at, order, item, duration))
+        cursor_seconds = at + duration
+    scheduled.sort(key=lambda row: (row[0], row[1]))
+
+    current_pose = actor.get("pose", base_pose)
+    current_expression = base_expression
+    current_x = float(actor.get("x", 0)) / 300.0
+    events_with_frames = []
+    for at, order, item, duration in scheduled:
+        frame = min(scene_end, scene_start + int(round(at * fps)))
+        events_with_frames.append((frame, item, duration))
+    first_frame = events_with_frames[0][0] if events_with_frames else scene_end
+    if first_frame > scene_start:
+        animate_actor(rig, current_pose, scene_start, first_frame, fps, current_expression)
+
+    for index, (frame, item, duration) in enumerate(events_with_frames):
+        next_frame = events_with_frames[index + 1][0] if index + 1 < len(events_with_frames) else scene_end
+        segment_end = max(frame + 1, next_frame)
+        current_pose = item.get("pose", item.get("gaya", current_pose))
+        movement_style = str(item.get("gaya", "")).lower()
+        if "ke_x" in item:
+            if movement_style in ("jalan", "berjalan"):
+                current_pose = "berjalan"
+            elif movement_style in ("lari", "berlari"):
+                current_pose = "lari"
+            elif movement_style in ("lompat", "melompat"):
+                current_pose = "melompat"
+            elif movement_style in ("geser", "slide"):
+                current_pose = "diam"
+            move_end = min(scene_end, frame + max(1, int(round((duration or 0.8) * fps))))
+            target_x = float(item.get("ke_x", 0)) / 300.0
+            rig.location=(current_x,0,0)
+            rig.keyframe_insert("location", frame=frame)
+            rig.location=(target_x,0,0)
+            rig.keyframe_insert("location", frame=move_end)
+            current_x = target_x
+        if "ekspresi" in item:
+            current_expression = item["ekspresi"]
+        elif "emosi" in item:
+            current_expression = item["emosi"]
+        animate_actor(rig, current_pose, frame, segment_end, fps, current_expression)
+    if not events_with_frames:
+        animate_actor(rig, current_pose, scene_start, scene_end, fps, current_expression)
+
 
 def scene_duration(scene_spec):
     value = scene_spec.get("durasi", scene_spec.get("dur"))
@@ -423,9 +484,7 @@ def main():
             actor_x=float(actor.get("x",0))/300.0
             rig.location=(actor_x,0,0)
             rig.keyframe_insert("location",frame=start)
-            rig.location=(actor_x+.35,0,0)
-            rig.keyframe_insert("location",frame=end)
-            animate_actor(rig,scene_action(sc,actor),start,end,fps,actor.get('ekspresi',actor.get('emosi',sc.get('emosi','netral'))))
+            animate_actor_sequence(rig,actor,sc,start,end,fps)
         camera_x,camera_z=camera_settings(sc)
         cam.location=(camera_x,-10,camera_z)
         cam.rotation_euler=(Vector((float(sc.get("kamera_x",0)),0,1.25))-cam.location).to_track_quat("-Z","Y").to_euler()
