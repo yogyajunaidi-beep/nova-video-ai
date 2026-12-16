@@ -477,15 +477,45 @@ def animate_actor(rig, action, start, end, fps, expression='netral'):
             arm.rotation_euler[1]=angle
             arm.keyframe_insert('rotation_euler',frame=frame)
     elif action in ('berjalan','lari','berlari','menari','melompat'):
-        speed=8 if action in ('lari','berlari') else 4
-        for frame in range(start,end+1,max(1,int(fps/speed))):
-            phase=(frame-start)/fps*speed*math.tau
-            pb['leg.L'].rotation_euler[1]=math.sin(phase)*.65
-            pb['leg.R'].rotation_euler[1]=-math.sin(phase)*.65
-            pb['arm.L'].rotation_euler[1]=-math.sin(phase)*.5
-            pb['arm.R'].rotation_euler[1]=math.sin(phase)*.5
-            for name in ('leg.L','leg.R','arm.L','arm.R'):
-                pb[name].keyframe_insert('rotation_euler',frame=frame)
+        # Keep locomotion styles visually distinct instead of mapping every
+        # movement to the same alternating walk cycle.
+        profiles = {
+            'berjalan': (2.2, .48, .34),
+            'lari': (3.8, .82, .62),
+            'berlari': (3.8, .82, .62),
+            'menari': (1.7, .38, .72),
+            'melompat': (1.6, .22, .18),
+        }
+        speed, leg_amp, arm_amp = profiles.get(action, profiles['berjalan'])
+        step = max(1, int(round(fps / (speed * 4))))
+        frames = list(range(start, end + 1, step))
+        if not frames or frames[-1] != end:
+            frames.append(end)
+        for frame in frames:
+            phase = (frame - start) / float(fps) * speed * math.tau
+            swing = math.sin(phase)
+            if action == 'melompat':
+                # A repeated hop: legs tuck together and arms lift at take-off.
+                hop = max(0.0, math.sin(phase))
+                pb['leg.L'].rotation_euler[1] = .18 + hop * .42
+                pb['leg.R'].rotation_euler[1] = -.18 - hop * .42
+                pb['arm.L'].rotation_euler[1] = -.25 - hop * .58
+                pb['arm.R'].rotation_euler[1] = .25 + hop * .58
+                pb['spine'].rotation_euler[1] = -hop * .10
+            elif action == 'menari':
+                # Dance uses a slower sway and asymmetrical arm accents.
+                pb['leg.L'].rotation_euler[1] = swing * leg_amp
+                pb['leg.R'].rotation_euler[1] = -swing * leg_amp
+                pb['arm.L'].rotation_euler[1] = math.sin(phase + math.pi / 2) * arm_amp
+                pb['arm.R'].rotation_euler[1] = math.sin(phase - math.pi / 2) * arm_amp
+                pb['spine'].rotation_euler[1] = math.sin(phase * .5) * .12
+            else:
+                pb['leg.L'].rotation_euler[1] = swing * leg_amp
+                pb['leg.R'].rotation_euler[1] = -swing * leg_amp
+                pb['arm.L'].rotation_euler[1] = -swing * arm_amp
+                pb['arm.R'].rotation_euler[1] = swing * arm_amp
+            for name in ('leg.L', 'leg.R', 'arm.L', 'arm.R', 'spine'):
+                pb[name].keyframe_insert('rotation_euler', frame=frame)
     else:
         poses={
             'kaget': ((.9,-.9),(0,0),0), 'terkejut': ((.9,-.9),(0,0),0),
