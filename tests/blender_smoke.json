@@ -149,6 +149,32 @@
           "ikut": "tokoh_a",
           "lapis": "depan"
         }
+      ],
+      "balon": [
+        {
+          "oleh": "tokoh_a",
+          "teks": "Halo! Apa kabar?",
+          "kata": "bertemu",
+          "durasi": 0.8,
+          "ukuran": 28
+        },
+        {
+          "oleh": "tokoh_b",
+          "teks": "Aku baik!",
+          "t": 1.1,
+          "durasi": 0.6,
+          "ukuran": 28
+        }
+      ],
+      "teks": [
+        {
+          "isi": "MEREKA BERTEMU",
+          "t": 0.1,
+          "sampai": 0.8,
+          "posisi": "atas",
+          "warna": "kuning",
+          "ukuran": 32
+        }
       ]
     },
     {
