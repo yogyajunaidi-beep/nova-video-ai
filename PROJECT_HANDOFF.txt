@@ -9,3 +9,12 @@
 - Temuan visual yang masih tersisa: kedua karakter dominan terlihat dari samping sehingga ekspresi wajah dan artikulasi mulut tidak dapat dinilai dengan baik; karakter masih relatif kecil terhadap kanvas dan latar sangat kosong; elemen balon dialog pada frame akhir tampak sangat tipis/memanjang di bagian atas. Jadi scene belum layak dinyatakan final secara visual meskipun CI lulus.
 - Batasan validasi: empat frame sampel bukan tinjauan setiap frame atau pengukuran lip-sync terhadap audio. Jangan klaim lip-sync akurat atau ekspresi wajah berhasil sebelum sudut kamera/visibilitas wajah diperbaiki dan video/audio diperiksa lebih menyeluruh.
 - Langkah berikutnya: audit kamera fixture dan framing karakter (termasuk orientasi karakter terhadap kamera), ukuran karakter dalam frame, serta implementasi speech bubble. Perbaiki agar wajah terlihat dari kamera dan komposisi lebih terisi, kemudian ulangi smoke-render dan tinjau artifact terbaru. Setelah itu tambahkan pemeriksaan visual otomatis yang mengukur area/bounds karakter dan mencegah frame kosong atau objek terpotong.
+
+
+32. PERBAIKAN ARAH HADAP DAN UKURAN BALON DIALOG — 2026-12-16 04:53 UTC
+- Fixture tests/blender_smoke.json menambahkan "hadap":"kamera" pada aksi dialog kedua karakter. Commit: a1b058d3b798b81be00bb247303518944b704666.
+- CI run 49721516585 completed/success untuk commit fixture tersebut. Kedua job syntax dan integration-smoke lulus; artifact nova-lipsync-review ID 16964162013 berhasil diunduh dan empat frame sampel diperiksa.
+- Hasil visual: orientasi karakter menghadap kamera berhasil; dua karakter terpisah dan tampil utuh. Namun balon dialog sebelumnya terlalu besar/terlalu rendah sehingga menutupi kepala dan mengganggu pembacaan wajah. Ini masalah visual yang nyata meski CI lulus.
+- Perbaikan lanjutan pada colab/blender_story.py: balon diperkecil dari skala (1.55, 0.10, 0.62) menjadi (1.05, 0.08, 0.38), dinaikkan dari z+3.0 ke z+3.8; teks dinaikkan ke z+3.72 dan batas ukuran font maksimum diturunkan dari 0.32 ke 0.24. Tujuan: memberi ruang visual di atas kepala sambil menjaga teks tetap terbaca.
+- Commit implementasi: 9a01d55f62196e3a0ae7dcde73283697da200995. Menunggu CI dan tinjauan artifact baru sebelum menyatakan perbaikan balon berhasil.
+- Batasan: empat frame sampel pada interval 2 detik tidak membuktikan akurasi sinkronisasi bibir. Perlu evaluasi visual lebih rapat pada interval dialog dan pemeriksaan audio/video sebelum klaim lip-sync.
