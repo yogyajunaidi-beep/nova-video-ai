@@ -612,30 +612,38 @@ def animate_speech_expression(rig, intervals, scene_start, scene_end, fps, emoti
 
 
 def animate_speech_mouth(rig, intervals, scene_start, scene_end, fps):
-    """Animate a simple mouth cycle during measured dialogue."""
+    """Animate speech without replacing the emotion-specific mouth shape."""
     mouth = next((ob for ob in rig.children if ob.name.startswith("Mouth")), None)
     if mouth is None or not intervals:
         return
-    closed = mouth.scale.copy()
-    closed_rotation = mouth.rotation_euler.copy()
+    scene = bpy.context.scene
+    original_frame = scene.frame_current
+    step = max(2, int(round(fps / 7.0)))
+
+    def emotion_scale_at(frame):
+        # Evaluate existing emotion keyframes before adding the speech overlay.
+        scene.frame_set(max(scene_start, min(scene_end, int(frame))))
+        return mouth.scale.copy()
+
     for speech_start, speech_end in intervals:
         begin = max(scene_start, scene_start + int(round(speech_start * fps)))
         finish = min(scene_end, scene_start + int(round(speech_end * fps)))
         if finish <= begin:
             continue
-        mouth.scale = closed
-        mouth.rotation_euler = closed_rotation
-        mouth.keyframe_insert("scale", frame=max(scene_start, begin - 1))
-        step = max(2, int(round(fps / 7.0)))
+        lead = max(scene_start, begin - 1)
+        mouth.scale = emotion_scale_at(lead)
+        mouth.keyframe_insert("scale", frame=lead)
         frame = begin
         opened = False
         while frame < finish:
             opened = not opened
+            closed = emotion_scale_at(frame)
             mouth.scale = (closed.x, closed.y, closed.z * (2.6 if opened else 1.0))
             mouth.keyframe_insert("scale", frame=frame)
             frame += step
-        mouth.scale = closed
+        mouth.scale = emotion_scale_at(finish)
         mouth.keyframe_insert("scale", frame=finish)
+    scene.frame_set(original_frame)
 
 
 def scene_actor_specs(scene_spec):
