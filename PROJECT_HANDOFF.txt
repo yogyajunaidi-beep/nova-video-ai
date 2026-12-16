@@ -131,3 +131,11 @@ Tujuan: catatan pemulihan konteks agar pekerjaan dapat dilanjutkan di obrolan ba
 - The scene loop now schedules supported incoming transitions first, then delays authored camera motion until one frame after the transition interval. Transition duration uses the same clamped 0.1–2.0 second range and 0.6 second default as the transition renderer. If no supported transition is present, camera motion starts at the original scene start. If the transition consumes the entire shot, no camera motion keys are added for that shot.
 - Validation status at handoff update: commit pushed; Actions run not yet visible. The prior camera-overlap guard commit 0e67ba32b703e7fd2b0ccee67b9086552f883021 and handoff run 2ac21bc9c493d282d94a626f608a694baf71f104 both passed complete CI/integration render.
 - Remaining limitation: this sequencing prevents competing opening keyframes but is a conservative serial composition, not simultaneous blending of transition and camera motion. Visual quality still requires human review.
+
+
+16. Smoke fixture untuk interaksi transisi + gerakan kamera (2026-12-16)
+- Commit fixture: 1c91fecee6b145749cf0843ea2e5a1976aff0911.
+- tests/blender_smoke.json kini memiliki satu adegan zoom transition dengan durasi eksplisit 0.25 detik dan gerakan kamera push yang dimulai 0.05 detik setelah titik awal adegan. Adegan diperpanjang menjadi 1.2 detik agar kamera motion dapat berjalan setelah jendela transisi selesai.
+- Tujuan: integration-smoke tidak hanya merender transisi dan gerakan kamera secara terpisah; kini ia menguji keduanya pada satu shot sehingga penjadwalan serial yang baru benar-benar dieksekusi.
+- Validasi untuk commit fixture belum selesai pada saat catatan dibuat. Tunggu Actions syntax + integration-smoke; jangan klaim interaksi telah lolos sebelum hasil success.
+- Perubahan hanya pada fixture uji, bukan perilaku renderer produksi.
