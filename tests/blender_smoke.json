@@ -24,7 +24,8 @@
               "pose": "berjalan",
               "gaya": "berjalan",
               "ke_x": -60,
-              "ekspresi": "senang"
+              "ekspresi": "senang",
+              "ke_y": 35
             },
             {
               "t": 1.1,
@@ -44,7 +45,8 @@
               "t": 0.6,
               "durasi": 0.4,
               "pose": "kaget",
-              "ekspresi": "terkejut"
+              "ekspresi": "terkejut",
+              "ke_y": -20
             },
             {
               "t": 1.2,
