@@ -269,3 +269,10 @@ Tujuan: catatan pemulihan konteks agar pekerjaan dapat dilanjutkan di obrolan ba
   URL: https://github.com/yogyajunaidi-beep/nova-video-ai/actions/runs/49719507840
 - Important limitation: these phoneme timestamps are produced by eSpeak NG's own synthesis event stream, using the same text/voice/rate/pitch parameters. This is substantially more grounded in the generated speech timeline than character-position heuristics, but it is not a forced aligner for arbitrary external audio and does not yet validate visible mouth motion against rendered frames or human listening.
 - Next: inspect exact WAV/synthesizer parameter parity in audio_pipeline.py, confirm that cue time normalization matches the actual WAV duration and renderer interpolation semantics, then add a fixture/test checking cue timestamps against actual generated WAV duration. Do not claim human-verified lip-sync quality without frame/audio review.
+
+
+29. WAV-DURATION REGRESSION COVERAGE — 2026-12-16 04:39 UTC
+- Added test_audio_timed_phoneme_cues_follow_measured_wav_duration in tests/test_audio_pipeline.py (commit 3999e84016b36dc2c2277bf2b93ccbbabf830dd0). The test verifies that cue estimation receives the measured 2-second WAV duration and the same voice/rate/pitch settings as synthesis, and that normalized cues are carried into the dialogue timeline within [0,1].
+- Latest validation run 49719835770 completed/success. Both syntax (including py_compile, all unit tests, and sample JSON validation) and integration-smoke (complete CPU Blender render with speech/subtitles, stream validation, and live eSpeak phoneme-event assertion) succeeded.
+  URL: https://github.com/yogyajunaidi-beep/nova-video-ai/actions/runs/49719835770
+- Scope of proof: CI validates deterministic parameter/duration handoff, live phoneme-event availability, and successful rendered-video pipeline. It does not establish acoustic timestamp accuracy against a waveform reference or human-verified visual lip-sync quality; those still require direct audio/frame inspection.
