@@ -515,9 +515,50 @@ def main():
             actor=next(a for a in shot_actors if str(a.get("id","main"))==actor_id)
             rig=entry["rig"]
             actor_x=float(actor.get("x",0))/300.0
-            rig.location=(actor_x,0,0)
+            actor_y=float(actor.get("y",0))/300.0
+            actor_scale=float(actor.get("skala",1.0) or 1.0)
+            rig.location=(actor_x,0,actor_y)
+            rig.scale=(actor_scale,actor_scale,actor_scale)
             rig.keyframe_insert("location",frame=start)
+            rig.keyframe_insert("scale",frame=start)
+
+            # Source ZIP actor entrance: animate from an off-screen side or pop.
+            entrance=actor.get("masuk")
+            if isinstance(entrance,dict):
+                enter_at=start+max(0,int(round(float(entrance.get("t",0) or 0)*fps)))
+                enter_end=min(end,enter_at+max(1,int(round(float(entrance.get("dur",1.0) or 1.0)*fps))))
+                distance=float(entrance.get("jarak",1300) or 1300)/300.0
+                side=str(entrance.get("dari","kiri")).lower()
+                if side=="kanan":
+                    origin_x=actor_x+distance
+                elif side=="atas":
+                    origin_x=actor_x
+                else:
+                    origin_x=actor_x-distance
+                rig.location=(origin_x,0,actor_y+(distance if side=="atas" else 0))
+                rig.keyframe_insert("location",frame=enter_at)
+                if str(entrance.get("gaya","")).lower()=="pop" or side=="pop":
+                    rig.scale=(0.01,0.01,0.01)
+                    rig.keyframe_insert("scale",frame=enter_at)
+                rig.location=(actor_x,0,actor_y)
+                rig.keyframe_insert("location",frame=enter_end)
+                rig.scale=(actor_scale,actor_scale,actor_scale)
+                rig.keyframe_insert("scale",frame=enter_end)
+
             animate_actor_sequence(rig,actor,sc,start,end,fps)
+
+            # Source ZIP actor exit: move the rig out of frame after its exit time.
+            exit_spec=actor.get("keluar")
+            if isinstance(exit_spec,dict):
+                exit_at=start+max(0,int(round(float(exit_spec.get("t",0) or 0)*fps)))
+                exit_end=min(end,exit_at+max(1,int(round(float(exit_spec.get("dur",1.0) or 1.0)*fps))))
+                direction=str(exit_spec.get("ke","kanan")).lower()
+                distance=float(exit_spec.get("jarak",1300) or 1300)/300.0
+                target_x=actor_x+distance if direction=="kanan" else actor_x-distance
+                rig.location=(actor_x,0,actor_y)
+                rig.keyframe_insert("location",frame=exit_at)
+                rig.location=(target_x,0,actor_y)
+                rig.keyframe_insert("location",frame=exit_end)
         camera_x,camera_z=camera_settings(sc)
         cam.location=(camera_x,-10,camera_z)
         cam.rotation_euler=(Vector((float(sc.get("kamera_x",0)),0,1.25))-cam.location).to_track_quat("-Z","Y").to_euler()
