@@ -70,3 +70,14 @@ Tujuan: catatan pemulihan konteks agar pekerjaan dapat dilanjutkan di obrolan ba
 - CI untuk commit a3c9d273... belum diketahui saat catatan ini ditulis. Periksa Actions satu kali sebelum menganggap perubahan tervalidasi.
 - Strategi: jangan menambah tes duplikat. Gunakan workflow CI yang sudah ada untuk validasi perubahan; evaluasi kualitas visual melalui render demo end-to-end ketika pipeline tersedia.
 - Prioritas audit berikutnya: transisi dan gerak kamera, konsistensi pose sepanjang event, serta batas sinkronisasi audio/lip-sync (saat ini berbasis interval, bukan fonem).
+
+
+10. PEMBARUAN 2026-12-16 04:00 UTC — PERBAIKAN CI
+- Commit terbaru workflow: 97980f3786efc06c3c31b9df429a3f010cb0697a.
+- File .github/workflows/validate-nova.yml kini menghapus hanya file source APT opsional yang merujuk packages.microsoft.com sebelum apt-get update. Paket yang dibutuhkan NOVA tetap dipasang dari repositori Ubuntu.
+- Diagnosis run 49714532757 (commit a3c9d273...): job syntax sukses; integration-smoke gagal sebelum instalasi paket karena packages.microsoft.com mengembalikan HTTP 403 dan apt-get update keluar dengan kode 100. Langkah render dilewati; ini bukan bukti kegagalan renderer.
+  URL: https://github.com/yogyajunaidi-beep/nova-video-ai/actions/runs/49714532757
+- Run 49714547786 untuk commit 1642f722... masih in_progress saat pemeriksaan; jangan menganggapnya sebagai validasi untuk commit workflow terbaru.
+- Periksa Actions setelah commit 97980f3 berjalan. Jika integration-smoke masih gagal, baca log langkah yang gagal sebelum mengubah kode produksi.
+- Catatan teknis: perubahan locomotion pada a3c9d273 lolos syntax dan unit tests, tetapi belum memperoleh validasi render end-to-end karena kegagalan apt feed eksternal.
+- Langkah berikutnya setelah CI stabil: audit transisi kamera dan interpolasi keyframe; hindari klaim visual sebelum MP4 hasil render benar-benar diperiksa.
