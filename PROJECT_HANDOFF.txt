@@ -18,3 +18,10 @@
 - Perbaikan lanjutan pada colab/blender_story.py: balon diperkecil dari skala (1.55, 0.10, 0.62) menjadi (1.05, 0.08, 0.38), dinaikkan dari z+3.0 ke z+3.8; teks dinaikkan ke z+3.72 dan batas ukuran font maksimum diturunkan dari 0.32 ke 0.24. Tujuan: memberi ruang visual di atas kepala sambil menjaga teks tetap terbaca.
 - Commit implementasi: 9a01d55f62196e3a0ae7dcde73283697da200995. Menunggu CI dan tinjauan artifact baru sebelum menyatakan perbaikan balon berhasil.
 - Batasan: empat frame sampel pada interval 2 detik tidak membuktikan akurasi sinkronisasi bibir. Perlu evaluasi visual lebih rapat pada interval dialog dan pemeriksaan audio/video sebelum klaim lip-sync.
+
+
+33. TINJAU ARTIFACT BALON KOMPAK DAN KOREKSI POSISI — 2026-12-16 06:16 UTC
+- CI run 49721833934 untuk commit 9a01d55f62196e3a0ae7dcde73283697da200995 completed/success. Kedua job syntax dan integration-smoke lulus; artifact nova-lipsync-review ID 16965090099 diunduh dan empat frame sampel diperiksa langsung.
+- Hasil inspeksi: orientasi karakter ke kamera dan jarak antar karakter tampak baik pada frame percakapan. Balon yang diperkecil sebelumnya tidak lagi menutupi wajah, tetapi dipindah terlalu tinggi; bagian balon terlihat terpotong di tepi atas frame dan teks tidak terbaca pada sampel. Perubahan ini belum memenuhi kualitas visual.
+- Koreksi terbaru: balon dikembalikan ke posisi z+3.0, ukurannya diperkecil lagi menjadi (.78, .07, .28), dan teks diposisikan z+2.92. Commit: 9c444a00c5c991c886f1b7db89bfe2b5141ba22c. Menunggu CI dan pemeriksaan artifact terbaru.
+- Catatan validasi: hanya empat frame sampling setiap 2 detik yang ditinjau. Belum dilakukan evaluasi semua frame, pembacaan OCR balon, atau sinkronisasi mulut terhadap audio secara manusiawi. Jangan klaim lip-sync visual akurat.
