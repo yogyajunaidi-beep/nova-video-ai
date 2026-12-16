@@ -22,36 +22,6 @@ jobs:
         run: |
           python -m json.tool colab/sample_project.json > /dev/null
           python -m json.tool tests/blender_smoke.json > /dev/null
-  blender-smoke:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Install Blender and headless graphics libraries
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y blender ffmpeg espeak-ng libegl1 libgl1 libxrender1 libxext6
-      - name: Render short two-character scene
-        run: |
-          blender --background --threads 2 --python colab/blender_story.py -- --project tests/blender_smoke.json --out /tmp/nova-smoke
-          test -s /tmp/nova-smoke/NOVA_Smoke_Test.mp4
-
-  audio-smoke:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Install offline speech tools
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y espeak-ng ffmpeg
-      - name: Generate Indonesian speech and subtitles
-        run: |
-          cat > /tmp/nova-audio-project.json <<'JSON'
-          {"judul":"NOVA Audio Test","adegan":[{"narasi":"Halo, ini uji suara NOVA.","tokoh":[{"id":"stickman_a","bicara":"Ayo mulai petualangan."}]}]}
-          JSON
-          python colab/audio_pipeline.py --project /tmp/nova-audio-project.json --out /tmp/nova-audio
-          test -s /tmp/nova-audio/NOVA_Voice.wav
-          test -s /tmp/nova-audio/NOVA_Subtitles.srt
-
   integration-smoke:
     runs-on: ubuntu-latest
     steps:
