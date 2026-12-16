@@ -7,7 +7,6 @@ temporary distinction; they are not separate human voice identities.
 """
 import argparse
 import json
-import os
 import shutil
 import subprocess
 import tempfile
@@ -45,8 +44,6 @@ def collect_utterances(project):
                         "text": dialogue,
                         "voice": actor_voice[actor_id],
                     })
-        # The source story format also supports scene-level dialogue balloons.
-        # Use them when present; otherwise actor.bicara remains the fallback.
         if has_balloons:
             for balloon_index, balloon in enumerate(balloons, 1):
                 if not isinstance(balloon, dict):
@@ -73,18 +70,54 @@ def srt_timestamp(seconds):
     return f"{hours:02}:{minutes:02}:{secs:02},{millis:03}"
 
 
+def silent_project_duration(project):
+    """Return scene timeline length for a project with no spoken lines."""
+    total = 0.0
+    for scene in project.get("adegan", []):
+        value = scene.get("durasi", scene.get("dur"))
+        if value is None:
+            words = len(str(scene.get("narasi", "")).split())
+            value = max(4.0, min(9.0, words * 0.42))
+        duration = float(value)
+        if duration <= 0:
+            raise ValueError("Durasi adegan harus lebih dari 0.")
+        total += duration
+    if total <= 0:
+        raise ValueError("Proyek tanpa dialog harus memiliki adegan berdurasi positif.")
+    if total > 60:
+        raise ValueError("Total durasi proyek melebihi batas NOVA 60 detik.")
+    return total
+
+
 def build_audio(project_path, output_dir, voice="id", rate=155, gap=0.25):
-    engine = shutil.which("espeak-ng")
     ffmpeg = shutil.which("ffmpeg")
-    if not engine or not ffmpeg:
-        raise RuntimeError("NOVA audio membutuhkan espeak-ng dan ffmpeg.")
+    if not ffmpeg:
+        raise RuntimeError("NOVA audio membutuhkan ffmpeg.")
     with open(project_path, encoding="utf-8") as stream:
         project = json.load(stream)
     utterances = collect_utterances(project)
-    if not utterances:
-        raise ValueError("Tidak ada narasi atau dialog pada proyek.")
     output = Path(output_dir)
     output.mkdir(parents=True, exist_ok=True)
+    subtitle_path = output / "NOVA_Subtitles.srt"
+    audio_path = output / "NOVA_Voice.wav"
+
+    if not utterances:
+        duration = silent_project_duration(project)
+        sample_rate = 22050
+        frames = int(round(duration * sample_rate))
+        with wave.open(str(audio_path), "wb") as silence:
+            silence.setnchannels(1)
+            silence.setsampwidth(2)
+            silence.setframerate(sample_rate)
+            silence.writeframes(b"\x00\x00" * frames)
+        subtitle_path.write_text("", encoding="utf-8")
+        return {"audio": str(audio_path), "subtitles": str(subtitle_path),
+                "duration_seconds": round(duration, 3), "segments": 0,
+                "silent": True}
+
+    engine = shutil.which("espeak-ng")
+    if not engine:
+        raise RuntimeError("NOVA membutuhkan espeak-ng untuk membuat narasi/dialog.")
     subtitle_rows = []
     concat_rows = []
     cursor = 0.0
@@ -93,8 +126,6 @@ def build_audio(project_path, output_dir, voice="id", rate=155, gap=0.25):
         temp_dir = Path(temp)
         for index, utterance in enumerate(utterances, 1):
             wav_path = temp_dir / f"line_{index:04}.wav"
-            # Pitch/speed variations are a lightweight character cue, not
-            # independent voice models.
             if utterance["voice"] == "narrator":
                 pitch, speed = 48, rate
             else:
@@ -132,17 +163,15 @@ def build_audio(project_path, output_dir, voice="id", rate=155, gap=0.25):
             "".join(f"file '{p.as_posix()}'\n" for p in concat_rows),
             encoding="utf-8"
         )
-        audio_path = output / "NOVA_Voice.wav"
         subprocess.run([
             ffmpeg, "-y", "-f", "concat", "-safe", "0", "-i",
             str(concat_file), "-c:a", "pcm_s16le", str(audio_path)
         ], check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
 
-    subtitle_path = output / "NOVA_Subtitles.srt"
     subtitle_path.write_text("\n".join(subtitle_rows), encoding="utf-8")
     return {"audio": str(audio_path), "subtitles": str(subtitle_path),
             "duration_seconds": round(cursor, 3),
-            "segments": len(utterances)}
+            "segments": len(utterances), "silent": False}
 
 
 def main():
