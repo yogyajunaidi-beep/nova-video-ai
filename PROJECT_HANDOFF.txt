@@ -100,3 +100,14 @@ Tujuan: catatan pemulihan konteks agar pekerjaan dapat dilanjutkan di obrolan ba
 - Validasi end-to-end untuk commit ini masih menunggu GitHub Actions. Jangan menyatakan efek visual sudah diverifikasi sebelum smoke-render sukses dan hasilnya ditinjau.
 - Run sukses sebelumnya: 49714679886 (workflow syntax + CPU render MP4 dengan video/audio/subtitle).
 - Berikutnya: periksa CI commit 78a34e7; jika lolos, lanjut audit event kamera yang overlap. Jika compositor menyebabkan masalah, ambil log spesifik dan perbaiki sebelum perubahan lain.
+
+
+13. VALIDASI FADE DAN RENDER TERBARU — 2026-12-16 04:03 UTC
+- Run 49714928324 untuk commit renderer 78a34e7fefeed5b82cbce20abd9cda34600a20a1: completed/success. Job syntax dan integration-smoke sukses; langkah "Render complete video with speech and subtitles" selesai sukses.
+  URL: https://github.com/yogyajunaidi-beep/nova-video-ai/actions/runs/49714928324
+- Run 49714946693 untuk commit dokumentasi handoff 23514b7aa6b43229231ddbbf7e5dd22a562418ec: completed/success. Job syntax dan integration-smoke sukses.
+  URL: https://github.com/yogyajunaidi-beep/nova-video-ai/actions/runs/49714946693
+- Run 49714847253 juga completed/success untuk commit 91f8a3b169c1dcc1cf7b7ddbf69b4220c7f10117.
+- Kesimpulan: implementasi compositor fade telah melewati smoke-render CPU end-to-end; pipeline menghasilkan MP4 dan langkah validasi video, audio, serta subtitle berhasil. Ini bukti kompatibilitas render/pipeline, bukan penilaian visual manual terhadap kelancaran atau tampilan fade.
+- Seluruh job syntax dan integration-smoke pada dua run terbaru sukses. Tidak ada kegagalan CI yang perlu diperbaiki saat pemeriksaan 04:03 UTC.
+- Langkah berikutnya: audit potensi konflik/overlap keyframe kamera secara terarah. Pertahankan hasil fade yang sudah lolos smoke-render; jangan mengubahnya tanpa temuan konkret. Setelah perubahan berikutnya, jalankan workflow yang ada dan perbarui catatan ini.
