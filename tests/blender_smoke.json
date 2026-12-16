@@ -39,7 +39,12 @@
           "masuk": "kiri",
           "keluar": "kanan",
           "ransel": true,
-          "bawa": "hp"
+          "bawa": "hp",
+          "efek": [
+            "tanda_seru",
+            "bintang",
+            "keringat"
+          ]
         },
         {
           "id": "tokoh_b",
