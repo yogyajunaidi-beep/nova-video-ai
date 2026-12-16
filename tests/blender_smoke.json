@@ -138,6 +138,166 @@
           "ikut": "tokoh_a"
         }
       ]
+    },
+    {
+      "durasi": 0.35,
+      "latar": "taman",
+      "waktu": "siang",
+      "narasi": "Dua stickman bertemu di taman.",
+      "tokoh": [],
+      "kamera": {
+        "awal": {
+          "ukuran": "lebar",
+          "x": 0,
+          "y": -300,
+          "z": 0.86
+        },
+        "gerak": []
+      },
+      "benda": [
+        {
+          "jenis": "bola",
+          "x": 20,
+          "y": 35,
+          "skala": 1.1,
+          "warna": "kuning",
+          "t": 0.3,
+          "sampai": 1.6,
+          "dx": 75,
+          "dy": 20,
+          "melayang": true,
+          "ikut": "tokoh_a"
+        }
+      ],
+      "transisi": "potong"
+    },
+    {
+      "durasi": 0.35,
+      "latar": "taman",
+      "waktu": "siang",
+      "narasi": "Dua stickman bertemu di taman.",
+      "tokoh": [],
+      "kamera": {
+        "awal": {
+          "ukuran": "lebar",
+          "x": 0,
+          "y": -300,
+          "z": 0.86
+        },
+        "gerak": []
+      },
+      "benda": [
+        {
+          "jenis": "bola",
+          "x": 20,
+          "y": 35,
+          "skala": 1.1,
+          "warna": "kuning",
+          "t": 0.3,
+          "sampai": 1.6,
+          "dx": 75,
+          "dy": 20,
+          "melayang": true,
+          "ikut": "tokoh_a"
+        }
+      ],
+      "transisi": "zoom"
+    },
+    {
+      "durasi": 0.35,
+      "latar": "taman",
+      "waktu": "siang",
+      "narasi": "Dua stickman bertemu di taman.",
+      "tokoh": [],
+      "kamera": {
+        "awal": {
+          "ukuran": "lebar",
+          "x": 0,
+          "y": -300,
+          "z": 0.86
+        },
+        "gerak": []
+      },
+      "benda": [
+        {
+          "jenis": "bola",
+          "x": 20,
+          "y": 35,
+          "skala": 1.1,
+          "warna": "kuning",
+          "t": 0.3,
+          "sampai": 1.6,
+          "dx": 75,
+          "dy": 20,
+          "melayang": true,
+          "ikut": "tokoh_a"
+        }
+      ],
+      "transisi": "kedip"
+    },
+    {
+      "durasi": 0.35,
+      "latar": "taman",
+      "waktu": "siang",
+      "narasi": "Dua stickman bertemu di taman.",
+      "tokoh": [],
+      "kamera": {
+        "awal": {
+          "ukuran": "lebar",
+          "x": 0,
+          "y": -300,
+          "z": 0.86
+        },
+        "gerak": []
+      },
+      "benda": [
+        {
+          "jenis": "bola",
+          "x": 20,
+          "y": 35,
+          "skala": 1.1,
+          "warna": "kuning",
+          "t": 0.3,
+          "sampai": 1.6,
+          "dx": 75,
+          "dy": 20,
+          "melayang": true,
+          "ikut": "tokoh_a"
+        }
+      ],
+      "transisi": "iris"
+    },
+    {
+      "durasi": 0.35,
+      "latar": "taman",
+      "waktu": "siang",
+      "narasi": "Dua stickman bertemu di taman.",
+      "tokoh": [],
+      "kamera": {
+        "awal": {
+          "ukuran": "lebar",
+          "x": 0,
+          "y": -300,
+          "z": 0.86
+        },
+        "gerak": []
+      },
+      "benda": [
+        {
+          "jenis": "bola",
+          "x": 20,
+          "y": 35,
+          "skala": 1.1,
+          "warna": "kuning",
+          "t": 0.3,
+          "sampai": 1.6,
+          "dx": 75,
+          "dy": 20,
+          "melayang": true,
+          "ikut": "tokoh_a"
+        }
+      ],
+      "transisi": "wipe"
     }
   ]
 }
