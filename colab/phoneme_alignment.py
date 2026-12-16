@@ -119,6 +119,7 @@ def estimate_espeak_mouth_cues(text, voice="id", rate=155, pitch=48,
 
     _CALLBACK_KEEPALIVE = collect
     try:
+        lib.espeak_SetSynthCallback(collect)
         if lib.espeak_SetVoiceByName(str(voice).encode("utf-8")) != 0:
             return []
         lib.espeak_SetParameter(_PARAMETER_RATE, int(rate), 0)
