@@ -584,9 +584,19 @@ def animate_actor_sequence(rig, actor, scene_spec, scene_start, scene_end, fps):
             target_z = float(item.get("ke_y", current_z * 300.0)) / 300.0
             rig.location=(current_x,0,current_z)
             rig.keyframe_insert("location", frame=frame)
+            # Source-format ke_x movement turns the stickman toward travel.
+            if abs(target_x-current_x) > 1e-5:
+                rig.rotation_euler[2] = math.pi/2 if target_x > current_x else -math.pi/2
+                rig.keyframe_insert("rotation_euler", frame=frame)
             rig.location=(target_x,0,target_z)
             rig.keyframe_insert("location", frame=move_end)
             current_x, current_z = target_x, target_z
+        if "hadap" in item:
+            facing=str(item.get("hadap","depan") or "depan").strip().lower()
+            facing_angles={"depan":0.0,"kamera":0.0,"kiri":-math.pi/2,
+                           "kanan":math.pi/2,"belakang":math.pi}
+            rig.rotation_euler[2]=facing_angles.get(facing,0.0)
+            rig.keyframe_insert("rotation_euler", frame=frame)
         if "ekspresi" in item:
             current_expression = item["ekspresi"]
         elif "emosi" in item:
