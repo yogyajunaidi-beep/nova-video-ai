@@ -268,7 +268,7 @@ def animate_story_props(scene_spec, scene_start, scene_end, fps, idx):
             ob.keyframe_insert("location", frame=finish)
 
 
-def make_speech_balloons(scene_spec, actors, scene_start, scene_end, fps, idx):
+def make_speech_balloons(scene_spec, actors, scene_start, scene_end, fps, idx, timeline=None, scene_offset=0.0):
     """Render simple readable dialogue balloons using source balon[] entries."""
     balloons = scene_spec.get("balon", [])
     if not isinstance(balloons, list):
@@ -283,19 +283,29 @@ def make_speech_balloons(scene_spec, actors, scene_start, scene_end, fps, idx):
         x = float(rig.location.x) if rig else 0.0
         z = float(rig.location.z) if rig else 0.0
         phrase = str(item.get("kata", "") or "")
-        if item.get("t") is not None:
-            at = max(0.0, float(item.get("t", 0) or 0))
-        else:
-            at = keyword_time_seconds(scene_spec.get("narasi", ""), phrase, shot_duration) if phrase else 0.0
-        if at is None:
-            at = 0.0
-        begin = min(scene_end, scene_start + int(round(at * fps)))
-        until = item.get("sampai")
-        if until is not None:
-            finish = min(scene_end, scene_start + int(round(float(until) * fps)))
-        else:
-            duration = max(0.25, float(item.get("durasi", 3.0) or 3.0))
+        measured = next((entry for entry in (timeline or [])
+                         if entry.get("scene_index") == idx
+                         and entry.get("kind") == "balloon"
+                         and entry.get("balloon_index") == j), None)
+        if measured:
+            at = max(0.0, float(measured.get("start", 0.0)) - scene_offset)
+            duration = max(0.25, float(measured.get("end", at) - measured.get("start", 0.0)) + 0.35)
+            begin = min(scene_end, scene_start + int(round(at * fps)))
             finish = min(scene_end, begin + int(round(duration * fps)))
+        else:
+            if item.get("t") is not None:
+                at = max(0.0, float(item.get("t", 0) or 0))
+            else:
+                at = keyword_time_seconds(scene_spec.get("narasi", ""), phrase, shot_duration) if phrase else 0.0
+            if at is None:
+                at = 0.0
+            begin = min(scene_end, scene_start + int(round(at * fps)))
+            until = item.get("sampai")
+            if until is not None:
+                finish = min(scene_end, scene_start + int(round(float(until) * fps)))
+            else:
+                duration = max(0.25, float(item.get("durasi", 3.0) or 3.0))
+                finish = min(scene_end, begin + int(round(duration * fps)))
         if finish <= begin:
             continue
         bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=12, location=(x, -0.65, z + 3.0))
@@ -1006,6 +1016,7 @@ def main():
         light=bpy.context.object; light.data.energy=power; light.data.shape="DISK"; light.data.size=size
         light.rotation_euler=(Vector((0,0,1.4))-light.location).to_track_quat("-Z","Y").to_euler()
     cursor=0
+    dialogue_timeline=project.get("_nova_dialog_timeline", [])
     durations=[scene_duration(sc) for sc in scenes]
     if any(d <= 0 for d in durations):
         raise ValueError("Durasi adegan harus lebih dari 0.")
@@ -1105,7 +1116,7 @@ def main():
             txt.hide_render=False; txt.keyframe_insert("hide_render",frame=end)
             txt.hide_render=True; txt.keyframe_insert("hide_render",frame=end+1)
         make_timed_text(sc, start, end, fps, i)
-        make_speech_balloons(sc, actors, start, end, fps, i)
+        make_speech_balloons(sc, actors, start, end, fps, i, dialogue_timeline, cursor)
         cursor += duration
     total_frames=max(1,int(math.ceil(cursor*fps)))
     scene.frame_start=1; scene.frame_end=total_frames
