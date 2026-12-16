@@ -1,5 +1,8 @@
 import json
-from colab.audio_pipeline import collect_utterances, srt_timestamp
+import wave
+from colab.audio_pipeline import (
+    build_audio, collect_utterances, srt_timestamp, silent_project_duration
+)
 
 
 def test_collect_narration_and_character_dialogue():
@@ -29,3 +32,21 @@ def test_scene_dialogue_balloons_use_character_speaker():
     rows = collect_utterances(project)
     assert [row["text"] for row in rows] == ["Pembuka.", "Ayo pergi!"]
     assert rows[1]["speaker"] == "hero"
+
+
+def test_silent_project_duration():
+    assert silent_project_duration({"adegan": [{"durasi": 2}, {"dur": 3}]}) == 5
+
+
+def test_silent_project_builds_valid_silence_and_empty_srt(tmp_path, monkeypatch):
+    project_path = tmp_path / "silent.json"
+    project_path.write_text(json.dumps({"adegan": [{"durasi": 1.5}]}), encoding="utf-8")
+    monkeypatch.setattr("colab.audio_pipeline.shutil.which", lambda name: "/usr/bin/ffmpeg")
+    result = build_audio(project_path, tmp_path / "out")
+    assert result["segments"] == 0
+    assert result["silent"] is True
+    assert result["duration_seconds"] == 1.5
+    with wave.open(result["audio"], "rb") as audio:
+        assert audio.getnframes() == 33075
+        assert audio.getnchannels() == 1
+    assert open(result["subtitles"], encoding="utf-8").read() == ""
