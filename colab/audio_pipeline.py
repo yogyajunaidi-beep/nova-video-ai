@@ -165,10 +165,6 @@ def build_audio(project_path, output_dir, voice="id", rate=155, gap=0.25):
                        check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     if cursor > 60.0:
         raise ValueError("Durasi audio narasi/dialog melebihi batas NOVA 60 detik.")
-    if cursor > project_duration + 0.25:
-        raise ValueError(
-            "Durasi suara melebihi durasi adegan. Perpanjang durasi adegan atau ringkas narasi/dialog."
-        )
     subtitle_path.write_text("\n".join(subtitle_rows), encoding="utf-8")
     return {"audio": str(audio_path), "subtitles": str(subtitle_path),
             "duration_seconds": round(cursor, 3), "segments": len(utterances),
