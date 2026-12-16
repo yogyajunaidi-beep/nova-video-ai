@@ -197,6 +197,58 @@ def make_story_props(scene_spec, idx):
             ob=bpy.context.object; ob.name="StoryProp_"+kind+"_"+str(idx)+"_"+str(j)
             ob.dimensions=(scale*1.4,scale*.35,scale*1.8); ob.data.materials.append(mat)
 
+
+def animate_story_props(scene_spec, scene_start, scene_end, fps, idx):
+    """Apply source-format benda timing and simple motion to generated props."""
+    props = scene_spec.get("benda", [])
+    if not isinstance(props, list):
+        return
+    for j, item in enumerate(props):
+        if not isinstance(item, dict):
+            continue
+        kind = str(item.get("jenis", "benda")).lower()
+        name = "StoryProp_" + kind + "_" + str(idx) + "_" + str(j)
+        ob = bpy.data.objects.get(name)
+        if ob is None:
+            name = "StoryProp_" + str(idx) + "_" + str(j)
+            ob = bpy.data.objects.get(name)
+        if ob is None:
+            continue
+        begin = scene_start + max(0, int(round(float(item.get("t", 0) or 0) * fps)))
+        raw_end = item.get("sampai")
+        finish = min(scene_end, scene_start + int(round(float(raw_end) * fps))) if raw_end is not None else scene_end
+        begin = min(scene_end, begin)
+        if finish <= begin:
+            ob.hide_render = True
+            ob.keyframe_insert("hide_render", frame=scene_start)
+            continue
+        ob.hide_render = True
+        ob.keyframe_insert("hide_render", frame=scene_start)
+        ob.hide_render = True
+        ob.keyframe_insert("hide_render", frame=max(scene_start, begin - 1))
+        ob.hide_render = False
+        ob.keyframe_insert("hide_render", frame=begin)
+        ob.hide_render = False
+        ob.keyframe_insert("hide_render", frame=finish)
+        if finish < scene_end:
+            ob.hide_render = True
+            ob.keyframe_insert("hide_render", frame=finish + 1)
+        base = ob.location.copy()
+        dx = float(item.get("dx", 0) or 0) / 300.0
+        dy = float(item.get("dy", 0) or 0) / 300.0
+        ob.location = base
+        ob.keyframe_insert("location", frame=begin)
+        if dx or dy:
+            ob.location = (base.x + dx, base.y, base.z + dy)
+            ob.keyframe_insert("location", frame=finish)
+        if item.get("melayang"):
+            mid = (begin + finish) // 2
+            ob.location = (base.x + dx * 0.5, base.y, base.z + dy * 0.5 + 0.22)
+            ob.keyframe_insert("location", frame=mid)
+            ob.location = (base.x + dx, base.y, base.z + dy)
+            ob.keyframe_insert("location", frame=finish)
+
+
 def make_speech_balloons(scene_spec, actors, scene_start, scene_end, fps, idx):
     """Render simple readable dialogue balloons using source balon[] entries."""
     balloons = scene_spec.get("balon", [])
@@ -741,6 +793,7 @@ def main():
         before=set(scene.objects)
         make_stage(str(sc.get("latar","studio")).lower(),str(sc.get("waktu","siang")).lower(),i)
         make_story_props(sc,i)
+        animate_story_props(sc,start,end,fps,i)
         created=[o for o in scene.objects if o not in before]
         for ob in created:
             ob.hide_render=True; ob.keyframe_insert("hide_render",frame=1)
