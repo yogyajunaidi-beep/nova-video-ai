@@ -21,6 +21,10 @@ It uses one reusable rigged stickman and scene-specific procedural sets.
 """
 import bpy, sys, os, json, math, argparse, subprocess
 from mathutils import Vector
+# Blender may not add the executed script directory to sys.path.
+_SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+if _SCRIPT_DIR not in sys.path:
+    sys.path.insert(0, _SCRIPT_DIR)
 from emotion_aliases import normalize_emotion
 
 def material(name, color, roughness=0.65, metallic=0.0):
