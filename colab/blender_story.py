@@ -518,6 +518,76 @@ def camera_settings(scene_spec):
     zoom = zooms.get(str(start.get("ukuran", "")).lower(), float(start.get("z", 1.0)))
     return x, max(2.6, 4.2 / max(.55, zoom))
 
+
+def animate_camera_motion(cam, scene_spec, scene_start, scene_end, fps, base_target_x=0.0):
+    """Apply a safe subset of source kamera.gerak[] motion events."""
+    camera_spec = scene_spec.get("kamera", {})
+    motions = camera_spec.get("gerak", []) if isinstance(camera_spec, dict) else []
+    if not isinstance(motions, list):
+        return
+    base_location = cam.location.copy()
+    base_rotation = cam.rotation_euler.copy()
+    base_lens = float(cam.data.lens)
+    shot_frames = max(1, scene_end - scene_start)
+    for index, motion in enumerate(motions):
+        if not isinstance(motion, dict):
+            continue
+        kind = str(motion.get("jenis", motion.get("tipe", motion.get("gerak", "")))).lower()
+        at_seconds = max(0.0, float(motion.get("t", 0) or 0))
+        duration = max(0.1, float(motion.get("dur", motion.get("durasi", 1.0)) or 1.0))
+        start = min(scene_end, scene_start + int(round(at_seconds * fps)))
+        finish = min(scene_end, start + max(1, int(round(duration * fps))))
+        if finish <= start:
+            continue
+        direction = str(motion.get("arah", "kanan")).lower()
+        distance = float(motion.get("jarak", 120) or 120) / 300.0
+        cam.location = base_location
+        cam.rotation_euler = base_rotation
+        cam.data.lens = base_lens
+        cam.keyframe_insert("location", frame=start)
+        cam.keyframe_insert("rotation_euler", frame=start)
+        cam.data.keyframe_insert("lens", frame=start)
+        if kind in ("pan", "ikut", "ayun"):
+            sign = -1.0 if direction in ("kiri", "left") else 1.0
+            target_x = base_target_x + sign * distance
+            end_location = base_location.copy()
+            end_location.x += sign * distance * 0.45
+            cam.location = end_location
+            target = Vector((target_x, 0, 1.25))
+            cam.rotation_euler = (target - cam.location).to_track_quat("-Z", "Y").to_euler()
+        elif kind in ("push", "zoom_cepat"):
+            cam.location = base_location + Vector((0, 1.25 if kind == "push" else 0.65, 0))
+            cam.data.lens = base_lens * (1.35 if kind == "push" else 1.7)
+        elif kind == "pull":
+            cam.location = base_location + Vector((0, -1.6, 0))
+            cam.data.lens = base_lens * 0.82
+        elif kind == "goyang":
+            # A restrained two-beat camera shake, returning to the base pose.
+            amplitude = min(0.35, max(0.04, distance * 0.35))
+            mid = (start + finish) // 2
+            cam.location.x = base_location.x + amplitude
+            cam.keyframe_insert("location", frame=mid)
+            cam.location.x = base_location.x - amplitude
+            cam.keyframe_insert("location", frame=min(finish, mid + max(1, (finish-start)//4)))
+            cam.location = base_location
+            cam.rotation_euler = base_rotation
+            cam.data.lens = base_lens
+        else:
+            print("[NOVA_CAMERA_MOTION_UNSUPPORTED]", kind)
+            continue
+        cam.keyframe_insert("location", frame=finish)
+        cam.keyframe_insert("rotation_euler", frame=finish)
+        cam.data.keyframe_insert("lens", frame=finish)
+        # Restore baseline at the next frame so one-shot camera effects do not leak.
+        restore = min(scene_end, finish + 1)
+        cam.location = base_location
+        cam.rotation_euler = base_rotation
+        cam.data.lens = base_lens
+        cam.keyframe_insert("location", frame=restore)
+        cam.keyframe_insert("rotation_euler", frame=restore)
+        cam.data.keyframe_insert("lens", frame=restore)
+
+
 def main():
     argv=sys.argv[sys.argv.index("--")+1:] if "--" in sys.argv else []
     ap=argparse.ArgumentParser()
@@ -648,6 +718,7 @@ def main():
         cam.rotation_euler=(Vector((float(sc.get("kamera_x",0)),0,1.25))-cam.location).to_track_quat("-Z","Y").to_euler()
         cam.keyframe_insert("location",frame=start); cam.keyframe_insert("rotation_euler",frame=start)
         cam.location.y=-8.8; cam.keyframe_insert("location",frame=end)
+        animate_camera_motion(cam, sc, start, end, fps, float(sc.get("kamera_x", 0)) / 300.0)
         title=sc.get("teks_judul","")
         if not title and isinstance(sc.get("teks"), list) and sc["teks"]:
             title=str(sc["teks"][0].get("isi",""))
