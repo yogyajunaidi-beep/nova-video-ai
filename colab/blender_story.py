@@ -663,7 +663,7 @@ def animate_speech_mouth(rig, intervals, scene_start, scene_end, fps):
         lead = max(scene_start, begin - 1)
         mouth.scale = emotion_scale_at(lead)
         mouth.keyframe_insert("scale", frame=lead)
-        cues = estimate_mouth_cues(spoken_text)
+        cues = interval.get("mouth_cues") or estimate_mouth_cues(spoken_text)
         if not cues:
             cues = [{"at": 0.5, "shape": "A"}]
         span = finish - begin
@@ -1267,7 +1267,8 @@ def main():
             speech_intervals = [
                 {"start": float(entry.get("start", 0.0)) - cursor,
                  "end": float(entry.get("end", 0.0)) - cursor,
-                 "text": entry.get("text", "")}
+                 "text": entry.get("text", ""),
+                 "mouth_cues": entry.get("mouth_cues", [])}
                 for entry in dialogue_timeline
                 if entry.get("scene_index") == i and entry.get("speaker") == actor_id
                 and entry.get("kind") in ("balloon", "actor_dialogue")
