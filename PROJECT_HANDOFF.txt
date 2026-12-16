@@ -219,3 +219,13 @@ Tujuan: catatan pemulihan konteks agar pekerjaan dapat dilanjutkan di obrolan ba
 - Run 49717785034 untuk commit 025fe1b gagal pada satu unit test baru (19 lulus, 1 gagal). Log menunjukkan kata "pantai" juga benar menghasilkan cue CLOSED untuk huruf P; test awal keliru membandingkan seluruh cue seolah hanya berisi vokal.
 - Implementasi cue diftong tidak diubah. Test diperbaiki pada commit 7b9943d36cbbd96d4a456282bcd3ecf5376a0093 dengan memfilter cue CLOSED sebelum memeriksa urutan bentuk vokal. Ini menjaga pengujian diftong dan bilabial secara bersamaan.
 - CI untuk commit 7b9943d perlu diperiksa; jangan menandai fitur diftong selesai sebelum syntax/unit tests dan integration-smoke sukses.
+
+
+25. VALIDASI FINAL ARTIKULASI DIF TONG — 2026-12-16 04:26 UTC
+- Run 49717845314 untuk commit koreksi test 7b9943d36cbbd96d4a456282bcd3ecf5376a0093 completed/success. Job syntax (compile, unit tests, JSON validation) dan integration-smoke (render video lengkap dengan speech/subtitle) keduanya sukses.
+  URL: https://github.com/yogyajunaidi-beep/nova-video-ai/actions/runs/49717845314
+- Run 49717860693 untuk commit handoff 882702ecb51c1921dc4e37753e62bf24655f6f86 juga completed/success; kedua job syntax dan integration-smoke sukses.
+  URL: https://github.com/yogyajunaidi-beep/nova-video-ai/actions/runs/49717860693
+- Dengan demikian, koreksi assertion diftong tervalidasi bersama cue vokal, diftong AI/AU/OI, cue CLOSED M/B/P, dan render integrasi. Kegagalan run 49717785034 merupakan assertion test yang tidak memfilter cue CLOSED, bukan kegagalan implementasi renderer.
+- Batasan tetap: posisi cue masih dihitung secara heuristik dari jumlah inti vokal dan urutan teks; belum merupakan alignment fonem berbasis audio atau evaluasi visual manusia.
+- Langkah berikutnya: tingkatkan distribusi waktu cue berdasarkan posisi karakter/struktur kata secara konservatif, tambah tes regresi untuk vokal, diftong, konsonan bilabial, dan teks bertanda baca, lalu jalankan seluruh CI.
