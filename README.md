@@ -1,19 +1,31 @@
 # NOVA VIDEO AI
 
-NOVA includes a free **CPU Edition for procedural 3D stickman animation** and an experimental GPU diffusion prototype.
+NOVA is a free, CPU-first project for creating stylized 3D stickman animation and short narrated stories.
 
-## Recommended: CPU 3D Stickman Edition
+## Recommended path: CPU Edition
 
-Use this edition for a free Google Colab CPU runtime. It renders a stylized 3D stickman from supported prompt action keywords and exports MP4 to Google Drive. It does not need a GPU, neural video model download, paid API, or secret key.
+Use the Google Colab CPU workflow in [colab/README.md](colab/README.md). It uses procedural 3D animation and does not require a GPU, paid API, paid server, subscription, or secret key.
 
-Follow the one-cell setup instructions in [colab/README.md](colab/README.md).
+The Colab panel supports text prompts, 2–60 second duration settings, and 30/60 FPS output. These are configuration limits, **not a promise that every long/high-FPS render will finish quickly**. Free Colab sessions have limited and variable CPU resources and may disconnect.
 
-Supported first-version actions: walk, run, wave, jump, dance, and sit (English and Indonesian keywords). Duration is 2–8 seconds at 12 FPS.
+## Story renderer
 
-**Important:** This is procedural 3D animation, not unrestricted neural text-to-video. It currently animates one stickman in a simple studio scene; arbitrary characters, realistic environments, and complex prompt-following are not implemented.
+The Blender-based renderer in `colab/blender_story.py` is the procedural 3D story pipeline. It supports a structured JSON project with multiple scenes and characters, procedural environments, action/pose animation, timed on-screen text, simple dialogue balloons, and basic timed props. The companion `colab/render_nova.py` combines the rendered video with offline speech and optional subtitles.
 
-## Experimental GPU prototype
+See the renderer source and [integration smoke fixture](tests/blender_smoke.json) for the current machine-readable example. The fixture is an integration check, not a complete feature specification.
 
-`colab/app.py` contains the earlier AnimateDiff + Stable Diffusion 1.5 Gradio prototype. It requires a compatible GPU and should not be confused with the CPU edition. GPU availability and Colab policies/quotas are outside NOVA's control.
+## Important limitations
 
-No paid API, paid server, Agnes key, or automatic paid fallback is used by the CPU edition.
+- This is **procedural 3D animation, not unrestricted neural text-to-video**. Prompt words select from supported action families; they do not provide unrestricted semantic understanding.
+- Environments and props are assembled from simple procedural geometry. They are not photorealistic or automatically generated detailed worlds.
+- Indonesian speech uses an offline synthetic voice; it is not a natural human voice or phoneme-accurate lip-sync.
+- Some fields in the original story-package format are not implemented yet. Unsupported camera moves, effects, comic panels, and advanced dialogue styling should not be assumed to work.
+- Long clips, 60 FPS rendering, and larger scenes may be slow on free CPU runtimes. Colab availability and session duration are outside NOVA's control.
+
+## Experimental legacy prototype
+
+`colab/app.py` contains an earlier GPU diffusion prototype. It is separate from the recommended CPU workflow and is not required by NOVA CPU Edition.
+
+## No paid fallback
+
+The CPU workflow does not switch to a paid service, paid API, hosted server, or GPU-only fallback.
