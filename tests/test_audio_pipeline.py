@@ -33,6 +33,23 @@ def test_silent_project_duration():
     assert silent_project_duration({"adegan": [{"durasi": 2}, {"dur": 3}]}) == 5
 
 
+def test_missing_scene_duration_uses_renderer_fallback():
+    project = {"adegan": [{"narasi": "Stickman berjalan santai di taman."}]}
+    assert silent_project_duration(project) == 4.0
+
+
+def test_audio_pipeline_accepts_scene_without_explicit_duration(tmp_path, monkeypatch):
+    project_path = tmp_path / "implicit_duration.json"
+    project_path.write_text(json.dumps({
+        "adegan": [{"narasi": "Stickman berjalan santai di taman."}]
+    }), encoding="utf-8")
+    monkeypatch.setattr("colab.audio_pipeline.shutil.which",
+                        lambda name: "/usr/bin/ffmpeg" if name == "ffmpeg" else None)
+    result = build_audio(project_path, tmp_path / "out")
+    assert result["duration_seconds"] == 4.0
+    assert result["scene_durations"] == [4.0]
+
+
 def test_subtitle_setting_matches_story_package_format():
     assert subtitles_enabled({"subtitle": False}) is False
     assert subtitles_enabled({"subtitle": True}) is True
