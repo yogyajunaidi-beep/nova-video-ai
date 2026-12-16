@@ -86,3 +86,32 @@ def test_dialogue_timeline_keeps_scene_and_balloon_identity():
         (0, "narration", None), (0, "balloon", 0),
         (0, "balloon", 1), (1, "narration", None)
     ]
+
+
+
+def test_scene_duration_expands_when_speech_exceeds_scene(tmp_path, monkeypatch):
+    import subprocess
+    project_path = tmp_path / "dialogue.json"
+    project_path.write_text(json.dumps({"adegan": [
+        {"durasi": 1, "narasi": "Halo.", "balon": [
+            {"oleh": "hero", "teks": "Percakapan panjang."}
+        ]},
+        {"durasi": 2, "narasi": "Adegan berikutnya."}
+    ]}), encoding="utf-8")
+    monkeypatch.setattr("colab.audio_pipeline.shutil.which",
+                        lambda name: "/usr/bin/ffmpeg" if name == "ffmpeg" else "/usr/bin/espeak-ng")
+    def fake_run(command, **kwargs):
+        if "-w" in command:
+            path = command[command.index("-w") + 1]
+            with wave.open(path, "wb") as wav:
+                wav.setnchannels(1)
+                wav.setsampwidth(2)
+                wav.setframerate(22050)
+                wav.writeframes(b"\\x00\\x00" * 22050 * 2)
+        return subprocess.CompletedProcess(command, 0)
+    monkeypatch.setattr("colab.audio_pipeline.subprocess.run", fake_run)
+    monkeypatch.setattr("colab.audio_pipeline.wav_duration", lambda path: 2.0)
+    result = build_audio(project_path, tmp_path / "out", gap=0)
+    assert result["scene_durations"] == [4.0, 2.0]
+    assert result["dialogue_timeline"][0]["start"] == 0.0
+    assert result["dialogue_timeline"][1]["start"] >= 2.0
