@@ -75,17 +75,20 @@ def subtitles_enabled(project):
     return project.get("subtitle", True) is not False
 
 
+def scene_duration_seconds(scene):
+    """Return explicit scene duration or the renderer's narration-based fallback."""
+    value = scene.get("durasi", scene.get("dur"))
+    if value is None:
+        words = len(str(scene.get("narasi", "")).split())
+        value = max(4.0, min(9.0, words * 0.42))
+    duration = float(value)
+    if duration <= 0:
+        raise ValueError("Durasi adegan harus lebih dari 0.")
+    return duration
+
+
 def silent_project_duration(project):
-    total = 0.0
-    for scene in project.get("adegan", []):
-        value = scene.get("durasi", scene.get("dur"))
-        if value is None:
-            words = len(str(scene.get("narasi", "")).split())
-            value = max(4.0, min(9.0, words * 0.42))
-        duration = float(value)
-        if duration <= 0:
-            raise ValueError("Durasi adegan harus lebih dari 0.")
-        total += duration
+    total = sum(scene_duration_seconds(scene) for scene in project.get("adegan", []))
     if total <= 0:
         raise ValueError("Proyek tanpa dialog harus memiliki adegan berdurasi positif.")
     if total > 60:
@@ -100,9 +103,9 @@ def build_audio(project_path, output_dir, voice="id", rate=155, gap=0.25):
     with open(project_path, encoding="utf-8") as stream:
         project = json.load(stream)
     scenes = project.get("adegan", [])
-    base_durations = [float(sc.get("durasi", sc.get("dur", 0)) or 0) for sc in scenes]
-    if any(d <= 0 for d in base_durations):
-        raise ValueError("Durasi setiap adegan harus lebih dari 0.")
+    base_durations = [scene_duration_seconds(sc) for sc in scenes]
+    if not base_durations:
+        raise ValueError("Proyek harus memiliki setidaknya satu adegan.")
     if sum(base_durations) > 60:
         raise ValueError("Total durasi proyek melebihi batas NOVA 60 detik.")
     utterances = collect_utterances(project)
