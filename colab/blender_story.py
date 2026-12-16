@@ -542,6 +542,30 @@ def animate_actor(rig, action, start, end, fps, expression='netral'):
             pb[name].rotation_euler[1]=angle
             pb[name].keyframe_insert('rotation_euler',frame=start)
             pb[name].keyframe_insert('rotation_euler',frame=end)
+def animate_eye_blinks(rig, scene_start, scene_end, fps):
+    """Create occasional deterministic blinks without external assets or randomness."""
+    eyes = [ob for ob in rig.children if ob.name.startswith("Eye_")]
+    if len(eyes) != 2 or scene_end <= scene_start:
+        return
+    # Keep blinks sparse and slightly irregular, with a short closed interval.
+    frame = scene_start + max(1, int(round(2.7 * fps)))
+    index = 0
+    while frame < scene_end:
+        close_frame = frame
+        open_frame = min(scene_end, frame + max(1, int(round(0.11 * fps))))
+        for eye in eyes:
+            base = eye.scale.copy()
+            eye.scale = base
+            eye.keyframe_insert("scale", frame=max(scene_start, close_frame - 1))
+            eye.scale.z = max(0.008, base.z * 0.12)
+            eye.keyframe_insert("scale", frame=close_frame)
+            eye.keyframe_insert("scale", frame=open_frame)
+            eye.scale = base
+            eye.keyframe_insert("scale", frame=min(scene_end, open_frame + 1))
+        index += 1
+        frame += max(1, int(round((2.7 + (index % 3) * 0.65) * fps)))
+
+
 def animate_speech_expression(rig, intervals, scene_start, scene_end, fps, emotion="netral"):
     """Add subtle eyebrow emphasis while the character is speaking."""
     if not intervals:
@@ -1153,6 +1177,7 @@ def main():
                 and entry.get("kind") in ("balloon", "actor_dialogue")
             ]
             animate_speech_mouth(rig, speech_intervals, start, end, fps)
+            animate_eye_blinks(rig, start, end, fps)
             animate_speech_expression(rig, speech_intervals, start, end, fps, actor.get("ekspresi", actor.get("emosi", "netral")))
             make_actor_accessories(actor, rig, start, end, i)
             make_actor_comic_effects(actor, rig, start, end, i)
