@@ -164,7 +164,7 @@ def build_audio(project_path, output_dir, voice="id", rate=155, gap=0.25):
                 timeline_item = {key: utterance[key] for key in
                                  ("scene_index", "kind", "balloon_index") if key in utterance}
                 timeline_item.update({"start": round(start, 3), "end": round(end, 3),
-                                      "speaker": utterance["speaker"]})
+                                      "speaker": utterance["speaker"], "text": utterance["text"]})
                 dialogue_timeline.append(timeline_item)
                 if captions:
                     subtitle_rows.append(
