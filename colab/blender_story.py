@@ -493,8 +493,8 @@ def keyword_time_seconds(narration, phrase, duration, occurrence=1):
     This is a proportional timing fallback, not phoneme-level speech alignment.
     """
     import re
-    words = re.findall(r"\\w+", str(narration).lower(), flags=re.UNICODE)
-    target = re.findall(r"\\w+", str(phrase).lower(), flags=re.UNICODE)
+    words = re.findall(r"\w+", str(narration).lower(), flags=re.UNICODE)
+    target = re.findall(r"\w+", str(phrase).lower(), flags=re.UNICODE)
     if not words or not target:
         return None
     matches = []
