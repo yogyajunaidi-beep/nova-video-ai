@@ -25,7 +25,7 @@ Creative principles:
 - Avoid realism that makes the mascot look like a human, and avoid flat 2D rendering.
 
 ## 3. Canonical character identity
-The uploaded reference establishes:
+The legacy uploaded reference may show a different tuft count. The user-approved canonical decision dated 16 December 2026 supersedes that legacy reference: **exactly TWO curved black hair tufts**. The approved two-tuft design is the authority for all future assets. Earlier three-tuft reference sheets are superseded and must not be used as production conditioning references. The intended canonical design establishes:
 - One large round white head with a strong black outer contour.
 - Two distinctive curved black hair tufts/swept spikes at the crown.
 - Large expressive oval eyes with black pupils and highlights.
@@ -37,7 +37,7 @@ The uploaded reference establishes:
 - Monochrome black-and-white identity, smooth 3D finish.
 
 ### Non-negotiable invariants
-1. Exactly two recognizable hair tufts; no third tuft.
+1. Exactly two curved black hair tufts; no third tuft. This user-approved two-tuft design overrides legacy references that show three tufts.
 2. White round head, black outline, black body, black limbs, black hands, black shoes.
 3. Large oval eyes, black pupils, expressive brows, simple mouth.
 4. No clothing, accessories, color changes, facial markings, or added anatomy unless separately approved.
