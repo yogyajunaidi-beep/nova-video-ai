@@ -276,3 +276,9 @@ Tujuan: catatan pemulihan konteks agar pekerjaan dapat dilanjutkan di obrolan ba
 - Latest validation run 49719835770 completed/success. Both syntax (including py_compile, all unit tests, and sample JSON validation) and integration-smoke (complete CPU Blender render with speech/subtitles, stream validation, and live eSpeak phoneme-event assertion) succeeded.
   URL: https://github.com/yogyajunaidi-beep/nova-video-ai/actions/runs/49719835770
 - Scope of proof: CI validates deterministic parameter/duration handoff, live phoneme-event availability, and successful rendered-video pipeline. It does not establish acoustic timestamp accuracy against a waveform reference or human-verified visual lip-sync quality; those still require direct audio/frame inspection.
+
+
+30. VISUAL LIP-SYNC REVIEW ARTIFACTS — 2026-12-16 04:40 UTC
+- The successful integration run 49719835770 produced a valid 18.366-second MP4 at 320x180/30fps with H.264 video, AAC audio, and embedded mov_text subtitles; the synthesized WAV duration was 18.339 seconds. The log also confirms NOVA_PHONEME_EVENTS_OK (9 cues).
+- That run did not publish downloadable artifacts, so direct visual review was not yet possible. Updated .github/workflows/validate-nova.yml to extract one review frame every 2 seconds at 640px width and upload the final MP4, WAV, SRT, and JPG frames as the nova-lipsync-review artifact (7-day retention) using actions/upload-artifact@v4.
+- The artifact workflow change is commit 6ad35382f3d69be1bb353940efb9e3dd8fe92609. Await its CI run and confirm the artifact exists before attempting frame-level review. A successful upload makes assets available for inspection; it does not itself validate lip-sync quality.
