@@ -5,19 +5,34 @@ This is a grapheme-position timing heuristic, not phoneme recognition or audio a
 import re
 
 
+def _timing_position(source, offset):
+    """Map a character offset onto a pause-weighted, normalized text timeline."""
+    pause_after = {",": 2.0, ";": 3.0, ":": 3.0,
+                   ".": 4.0, "?": 4.0, "!": 4.0}
+    whole = int(offset)
+    fraction = float(offset) - whole
+    elapsed = float(whole)
+    for char in source[:whole]:
+        elapsed += pause_after.get(char, 0.0)
+    if fraction:
+        elapsed += fraction * (1.0 + pause_after.get(source[whole], 0.0))
+    total = float(len(source)) + sum(pause_after.get(char, 0.0) for char in source)
+    return elapsed / max(1.0, total)
+
+
 def estimate_mouth_cues(text):
     """Return approximate vowel and bilabial-closure cues for Indonesian dialogue."""
     source = str(text or "").lower()
     if not source:
         return []
 
-    # Use character offsets rather than evenly spacing every nucleus. This
-    # preserves rough word/gap spacing while remaining explicitly heuristic.
+    # Character offsets preserve word spacing. Punctuation adds heuristic
+    # pause weight so later cues follow longer written pauses.
     nuclei = list(re.finditer(r"ai|au|oi|[aiueo]", source))
     cues = []
     for match in nuclei:
         nucleus = match.group(0)
-        at = match.start() / max(1, len(source))
+        at = _timing_position(source, match.start())
         if nucleus in ("ai", "au", "oi"):
             first, second = {
                 "ai": ("A", "I"),
@@ -25,7 +40,7 @@ def estimate_mouth_cues(text):
                 "oi": ("O", "I"),
             }[nucleus]
             cues.append({"at": at, "shape": first})
-            second_at = (match.start() + 0.5) / max(1, len(source))
+            second_at = _timing_position(source, match.start() + 0.5)
             cues.append({"at": second_at, "shape": second})
             continue
         if nucleus == "a":
@@ -42,7 +57,7 @@ def estimate_mouth_cues(text):
     # near the consonant in the written dialogue, not at an acoustic timestamp.
     for match in re.finditer(r"[mbp]", source):
         cues.append({
-            "at": match.start() / max(1, len(source)),
+            "at": _timing_position(source, match.start()),
             "shape": "CLOSED",
         })
 
