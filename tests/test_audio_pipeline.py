@@ -163,7 +163,7 @@ def test_scene_duration_expands_when_speech_exceeds_scene(tmp_path, monkeypatch)
 def test_indonesian_dialogue_estimates_vowel_mouth_shapes():
     cues = estimate_mouth_cues("Halo dunia!")
     assert [cue["shape"] for cue in cues] == ["A", "O", "U", "I", "A"]
-    assert [cue["at"] for cue in cues] == [1 / 11, 3 / 11, 6 / 11, 8 / 11, 9 / 11]
+    assert [cue["at"] for cue in cues] == [1 / 15, 3 / 15, 6 / 15, 8 / 15, 9 / 15]
 
 
 
@@ -178,6 +178,19 @@ def test_indonesian_diphthongs_transition_between_mouth_shapes():
 def test_cue_timing_tracks_character_positions_and_word_gaps():
     cues = estimate_mouth_cues("a   u")
     assert [cue["at"] for cue in cues if cue["shape"] != "CLOSED"] == [0.0, 4 / 5]
+
+
+def test_punctuation_adds_pause_before_following_cues():
+    comma = [cue["at"] for cue in estimate_mouth_cues("a,u")
+             if cue["shape"] == "U"]
+    period = [cue["at"] for cue in estimate_mouth_cues("a.u")
+              if cue["shape"] == "U"]
+    plain = [cue["at"] for cue in estimate_mouth_cues("a u")
+             if cue["shape"] == "U"]
+    assert plain == [2 / 3]
+    assert comma == [4 / 5]
+    assert period == [6 / 7]
+    assert plain[0] < comma[0] < period[0]
 
 
 def test_empty_or_consonant_only_dialogue_has_no_vowel_cues():
