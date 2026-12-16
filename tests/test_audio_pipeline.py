@@ -72,6 +72,16 @@ def test_silent_project_builds_valid_silence_and_empty_srt(tmp_path, monkeypatch
     project_path = tmp_path / "silent.json"
     project_path.write_text(json.dumps({"adegan": [{"durasi": 1.5}]}), encoding="utf-8")
     monkeypatch.setattr("colab.audio_pipeline.shutil.which", lambda name: "ffmpeg" if name == "ffmpeg" else None)
+    import subprocess
+    def fake_ffmpeg(command, **kwargs):
+        output_path = command[-1]
+        with wave.open(output_path, "wb") as wav:
+            wav.setnchannels(1)
+            wav.setsampwidth(2)
+            wav.setframerate(22050)
+            wav.writeframes(b"\\x00\\x00" * 33075)
+        return subprocess.CompletedProcess(command, 0)
+    monkeypatch.setattr("colab.audio_pipeline.subprocess.run", fake_ffmpeg)
     result = build_audio(project_path, tmp_path / "out")
     assert result["segments"] == 0 and result["silent"] is True
     assert result["duration_seconds"] == 1.5
