@@ -9,7 +9,17 @@
       "waktu": "siang",
       "narasi": "Dua stickman bertemu di taman.",
       "tokoh": [
-        {"id": "tokoh_a", "x": -180, "pose": "lambai", "ekspresi": "senang"},
+        {
+          "id": "tokoh_a",
+          "x": -180,
+          "pose": "diam",
+          "ekspresi": "senang",
+          "aksi": [
+            {"t": 0.25, "durasi": 0.5, "pose": "melambai", "ekspresi": "senang"},
+            {"t": 0.9, "durasi": 0.6, "gaya": "berjalan", "ke_x": -60},
+            {"t": 1.55, "durasi": 0.3, "pose": "jempol", "ekspresi": "gembira"}
+          ]
+        },
         {"id": "tokoh_b", "x": 180, "pose": "tunjuk", "ekspresi": "terkejut"}
       ],
       "kamera": {"awal": {"ukuran": "lebar", "x": 0, "y": -300, "z": 0.86}}
