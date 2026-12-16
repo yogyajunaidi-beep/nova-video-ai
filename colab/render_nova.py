@@ -10,6 +10,11 @@ from pathlib import Path
 from audio_pipeline import build_audio
 
 
+def target_duration(video_duration, audio_duration):
+    """Keep the mux long enough for both streams; subtitles must not set duration."""
+    return max(float(video_duration), float(audio_duration))
+
+
 def probe_duration(ffprobe, path):
     result = subprocess.run(
         [ffprobe, "-v", "error", "-show_entries", "format=duration",
@@ -79,9 +84,9 @@ def main():
         command += ["-c:s", "mov_text"]
     # Explicitly set the intended duration. Do not use -shortest here:
     # an SRT subtitle stream may end before the video/audio and truncate the MP4.
-    target_duration = max(video_duration, audio_duration)
+    mux_duration = target_duration(video_duration, audio_duration)
     command += [
-        "-t", f"{target_duration:.3f}", "-movflags", "+faststart", str(final_video)
+        "-t", f"{mux_duration:.3f}", "-movflags", "+faststart", str(final_video)
     ]
     subprocess.run(command, check=True)
     final_duration = probe_duration(ffprobe, final_video)
