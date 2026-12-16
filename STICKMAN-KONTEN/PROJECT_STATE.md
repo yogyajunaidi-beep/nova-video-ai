@@ -1,0 +1,33 @@
+# PROJECT STATE & CHAT HANDOFF
+Last updated: 16 December 2026
+
+## Project identity
+- Project: Stickman Comedy
+- Repository folder: `STICKMAN-KONTEN/` in `yogyajunaidi-beep/nova-video-ai`
+- Primary source: `MASTER_PROJECT_SOURCE.md`
+- Operational modules: `40_PROMPT_OPERATIONAL_PACK.md`
+- Audit: `AUDIT_KESIAPAN.md`
+
+## Permanent approved decision
+**Visual style = Hybrid 3D Comedy.** This is the permanent project style decision, approved by the user on 16 December 2026. Do not revert to flat 2D or another visual style unless the user explicitly approves a version change. The detailed Style Bible still needs to be authored and approved.
+
+## Current project status
+**HOLD — audit completed; no video production started.**
+- Source and operational documents reviewed.
+- Master source and operational pack both disclose that the complete verbatim text of every individual prompt is not fully present; some module prompts are operational reconstructions.
+- 40 modules and Prompt 00 orchestrator are indexed.
+- Seven quality gates are defined.
+- No final character bible, detailed Hybrid 3D Comedy Style Bible, approved idea/script/storyboard, validated toolchain, production budget, or verified commercial licensing matrix is available yet.
+
+## Rules for continuing in a new chat
+1. Read this file, then `AUDIT_KESIAPAN.md`, `MASTER_PROJECT_SOURCE.md`, and `40_PROMPT_OPERATIONAL_PACK.md`.
+2. Treat the latest user-approved decisions as authoritative.
+3. Start by resolving the P0 audit actions; do not start video production while the project is HOLD.
+4. Use Prompt 00 to select only relevant modules and respect dependencies.
+5. For initial ideation after foundation work: Prompt 02/18/19/24 only if research/tool discovery is needed → Prompt 01 → Prompt 25 → Prompt 03 → Gate 1 approval.
+6. Stop at each quality gate and request user decision: LANJUT / PERBAIKI / TUNDA / TOLAK.
+7. Never invent data, tool capabilities, prices, rights, platform metrics, or completion of external actions.
+8. Update this state file whenever a material decision or gate status changes.
+
+## Next recommended task
+Create and approve **Hybrid 3D Comedy Visual Style Bible v1.0**, followed by Character Bible v1.0. No video production until audit blockers are resolved and required gates are passed.
