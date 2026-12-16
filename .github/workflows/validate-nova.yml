@@ -45,3 +45,19 @@ jobs:
           grep -q '^audio$' /tmp/nova-streams.txt
           grep -q '^subtitle$' /tmp/nova-streams.txt
           python -c "from colab.phoneme_alignment import estimate_espeak_mouth_cues; cues=estimate_espeak_mouth_cues('Mama pergi ke pantai.', voice='id', rate=155, pitch=48, duration_seconds=2.0); assert cues and any(c['shape'] in {'A','I','O','U'} for c in cues), cues; print('NOVA_PHONEME_EVENTS_OK', len(cues))"
+      - name: Prepare visual lip-sync review frames
+        run: |
+          mkdir -p /tmp/nova-review-frames
+          ffmpeg -hide_banner -loglevel error -i /tmp/nova-integration/NOVA_Smoke_Test_FINAL.mp4 -vf "fps=1/2,scale=640:-1" /tmp/nova-review-frames/frame-%03d.jpg
+          test -s /tmp/nova-review-frames/frame-001.jpg
+      - name: Upload render review artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: nova-lipsync-review
+          path: |
+            /tmp/nova-integration/NOVA_Smoke_Test_FINAL.mp4
+            /tmp/nova-integration/NOVA_Voice.wav
+            /tmp/nova-integration/NOVA_Subtitles.srt
+            /tmp/nova-review-frames/*.jpg
+          if-no-files-found: error
+          retention-days: 7
