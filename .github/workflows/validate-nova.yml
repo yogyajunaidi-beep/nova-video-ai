@@ -43,7 +43,5 @@ jobs:
           ffprobe -v error -show_entries stream=codec_type -of csv=p=0 /tmp/nova-integration/NOVA_Smoke_Test_FINAL.mp4 > /tmp/nova-streams.txt
           grep -q '^video$' /tmp/nova-streams.txt
           grep -q '^audio$' /tmp/nova-streams.txt
-          grep -q '^subtitle
-          python -c "from colab.phoneme_alignment import estimate_espeak_mouth_cues; cues=estimate_espeak_mouth_cues('Mama pergi ke pantai.', voice='id', rate=155, pitch=48, duration_seconds=2.0); assert cues and any(c['shape'] in {'A','I','O','U'} for c in cues), cues; print('NOVA_PHONEME_EVENTS_OK', len(cues))"
- /tmp/nova-streams.txt
+          grep -q '^subtitle$' /tmp/nova-streams.txt
           python -c "from colab.phoneme_alignment import estimate_espeak_mouth_cues; cues=estimate_espeak_mouth_cues('Mama pergi ke pantai.', voice='id', rate=155, pitch=48, duration_seconds=2.0); assert cues and any(c['shape'] in {'A','I','O','U'} for c in cues), cues; print('NOVA_PHONEME_EVENTS_OK', len(cues))"
