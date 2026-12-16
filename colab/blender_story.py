@@ -798,7 +798,7 @@ def animate_camera_motion(cam, scene_spec, scene_start, scene_end, fps, base_tar
             dip = min(0.5, max(0.12, float(motion.get("dip", 0.25) or 0.25)))
             peak = min(finish, start + max(1, int(round((finish-start) * dip))))
             cam.data.lens = max(20.0, base_lens * 0.68)
-            cam.keyframe_insert("lens", frame=peak)
+            cam.data.keyframe_insert("lens", frame=peak)
             cam.location.x = float(target_spec.get("x", base_location.x * 300)) / 300.0
             cam.location.z = float(target_spec.get("y", base_location.z * 300)) / 300.0
             zoom = float(target_spec.get("z", 0) or 0)
