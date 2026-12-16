@@ -14,7 +14,7 @@
       "tokoh": [
         {
           "id": "tokoh_a",
-          "x": -90,
+          "x": -360,
           "pose": "diam",
           "ekspresi": "senang",
           "aksi": [
@@ -23,7 +23,7 @@
               "durasi": 1,
               "pose": "berjalan",
               "gaya": "berjalan",
-              "ke_x": -35,
+              "ke_x": -240,
               "ekspresi": "senang",
               "lihat": "kanan"
             },
@@ -38,7 +38,7 @@
         },
         {
           "id": "tokoh_b",
-          "x": 90,
+          "x": 360,
           "pose": "diam",
           "ekspresi": "senang",
           "aksi": [
@@ -47,7 +47,7 @@
               "durasi": 0.7,
               "pose": "berjalan",
               "gaya": "berjalan",
-              "ke_x": 35,
+              "ke_x": 240,
               "ekspresi": "senang",
               "lihat": "kiri"
             },
@@ -70,17 +70,7 @@
         },
         "gerak": []
       },
-      "benda": [
-        {
-          "jenis": "bola",
-          "x": 0,
-          "y": 0,
-          "skala": 0.55,
-          "warna": "kuning",
-          "t": 0,
-          "sampai": 6
-        }
-      ],
+      "benda": [],
       "balon": [
         {
           "oleh": "tokoh_a",
