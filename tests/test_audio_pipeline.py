@@ -131,6 +131,7 @@ def test_dialogue_timeline_keeps_scene_and_balloon_identity():
 
 def test_scene_duration_expands_when_speech_exceeds_scene(tmp_path, monkeypatch):
     import subprocess
+    monkeypatch.setattr("colab.audio_pipeline.estimate_espeak_mouth_cues", lambda *a, **k: [])
     project_path = tmp_path / "dialogue.json"
     project_path.write_text(json.dumps({"adegan": [
         {"durasi": 1, "narasi": "Halo.", "balon": [
