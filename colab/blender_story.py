@@ -26,6 +26,7 @@ _SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 if _SCRIPT_DIR not in sys.path:
     sys.path.insert(0, _SCRIPT_DIR)
 from emotion_aliases import normalize_emotion, emotion_facial_profile
+from lip_sync import estimate_mouth_cues
 
 def material(name, color, roughness=0.65, metallic=0.0):
     m = bpy.data.materials.new(name)
@@ -629,20 +630,30 @@ def animate_speech_expression(rig, intervals, scene_start, scene_end, fps, emoti
 
 
 def animate_speech_mouth(rig, intervals, scene_start, scene_end, fps):
-    """Animate speech without replacing the emotion-specific mouth shape."""
+    """Animate approximate Indonesian vowel mouth shapes from timed dialogue text."""
     mouth = next((ob for ob in rig.children if ob.name.startswith("Mouth")), None)
     if mouth is None or not intervals:
         return
     scene = bpy.context.scene
     original_frame = scene.frame_current
-    step = max(2, int(round(fps / 7.0)))
 
     def emotion_scale_at(frame):
         # Evaluate existing emotion keyframes before adding the speech overlay.
         scene.frame_set(max(scene_start, min(scene_end, int(frame))))
         return mouth.scale.copy()
 
-    for speech_start, speech_end in intervals:
+    shape_factors = {
+        "A": (1.0, 2.6), "I": (0.78, 1.45),
+        "O": (1.25, 2.0), "U": (1.10, 1.65),
+    }
+    for interval in intervals:
+        if isinstance(interval, dict):
+            speech_start = float(interval.get("start", 0.0))
+            speech_end = float(interval.get("end", 0.0))
+            spoken_text = interval.get("text", "")
+        else:
+            speech_start, speech_end = interval
+            spoken_text = ""
         begin = max(scene_start, scene_start + int(round(speech_start * fps)))
         finish = min(scene_end, scene_start + int(round(speech_end * fps)))
         if finish <= begin:
@@ -650,14 +661,22 @@ def animate_speech_mouth(rig, intervals, scene_start, scene_end, fps):
         lead = max(scene_start, begin - 1)
         mouth.scale = emotion_scale_at(lead)
         mouth.keyframe_insert("scale", frame=lead)
-        frame = begin
-        opened = False
-        while frame < finish:
-            opened = not opened
-            closed = emotion_scale_at(frame)
-            mouth.scale = (closed.x, closed.y, closed.z * (2.6 if opened else 1.0))
-            mouth.keyframe_insert("scale", frame=frame)
-            frame += step
+        cues = estimate_mouth_cues(spoken_text)
+        if not cues:
+            cues = [{"at": 0.5, "shape": "A"}]
+        span = finish - begin
+        for index, cue in enumerate(cues):
+            cue_start = min(finish - 1, begin + int(round(cue["at"] * span)))
+            next_at = cues[index + 1]["at"] if index + 1 < len(cues) else 1.0
+            cue_end = min(finish, max(cue_start + 1,
+                            begin + int(round(next_at * span * 0.82))))
+            base = emotion_scale_at(cue_start)
+            width, height = shape_factors.get(cue["shape"], shape_factors["A"])
+            mouth.scale = (base.x * width, base.y, base.z * height)
+            mouth.keyframe_insert("scale", frame=cue_start)
+            closed = emotion_scale_at(cue_end)
+            mouth.scale = closed
+            mouth.keyframe_insert("scale", frame=cue_end)
         mouth.scale = emotion_scale_at(finish)
         mouth.keyframe_insert("scale", frame=finish)
     scene.frame_set(original_frame)
@@ -1244,7 +1263,9 @@ def main():
 
             animate_actor_sequence(rig,actor,sc,start,end,fps)
             speech_intervals = [
-                (float(entry.get("start", 0.0)) - cursor, float(entry.get("end", 0.0)) - cursor)
+                {"start": float(entry.get("start", 0.0)) - cursor,
+                 "end": float(entry.get("end", 0.0)) - cursor,
+                 "text": entry.get("text", "")}
                 for entry in dialogue_timeline
                 if entry.get("scene_index") == i and entry.get("speaker") == actor_id
                 and entry.get("kind") in ("balloon", "actor_dialogue")
