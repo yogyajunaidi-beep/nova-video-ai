@@ -1017,7 +1017,9 @@ def main():
         light.rotation_euler=(Vector((0,0,1.4))-light.location).to_track_quat("-Z","Y").to_euler()
     cursor=0
     dialogue_timeline=project.get("_nova_dialog_timeline", [])
-    durations=[scene_duration(sc) for sc in scenes]
+    supplied_durations=project.get("_nova_scene_durations", [])
+    durations=[float(supplied_durations[i]) if i < len(supplied_durations) else scene_duration(sc)
+               for i,sc in enumerate(scenes)]
     if any(d <= 0 for d in durations):
         raise ValueError("Durasi adegan harus lebih dari 0.")
     if sum(durations) > 60:
