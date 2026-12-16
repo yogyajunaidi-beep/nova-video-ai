@@ -93,6 +93,8 @@ def make_stickman(actor_id="main"):
     attach(sphere("Eye_R",(.17,-.405,2.2),(.055,.035,.085),eye),"head")
     attach(sphere("Cheek_L",(-.30,-.37,2.0),(.075,.025,.04),blush),"head")
     attach(sphere("Cheek_R",(.30,-.37,2.0),(.075,.025,.04),blush),"head")
+    attach(sphere("Brow_L",(-.17,-.414,2.34),(.105,.025,.025),dark),"head")
+    attach(sphere("Brow_R",(.17,-.414,2.34),(.105,.025,.025),dark),"head")
     attach(sphere("Mouth",(0,-.418,1.94),(.105,.025,.035),eye),"head")
     attach(sphere("Torso",(0,0,1.15),(.29,.19,.48),blue),"spine")
     # Limb meshes are separate bone-weighted rods with rounded ends.
@@ -540,6 +542,37 @@ def animate_actor(rig, action, start, end, fps, expression='netral'):
             pb[name].rotation_euler[1]=angle
             pb[name].keyframe_insert('rotation_euler',frame=start)
             pb[name].keyframe_insert('rotation_euler',frame=end)
+def animate_speech_expression(rig, intervals, scene_start, scene_end, fps, emotion="netral"):
+    """Add subtle eyebrow emphasis while the character is speaking."""
+    if not intervals:
+        return
+    brows = [ob for ob in rig.children if ob.name.startswith("Brow_")]
+    if len(brows) != 2:
+        return
+    offsets = {
+        "senang": (0.035, 0.035), "gembira": (0.035, 0.035),
+        "sedih": (-0.035, -0.035), "marah": (-0.025, -0.025),
+        "takut": (0.055, 0.055), "terkejut": (0.075, 0.075),
+        "kaget": (0.075, 0.075), "bingung": (0.055, -0.025),
+        "netral": (0.0, 0.0)
+    }
+    delta = offsets.get(str(emotion or "netral").lower(), (0.0, 0.0))
+    for brow, dz in zip(brows, delta):
+        base = brow.location.copy()
+        for speech_start, speech_end in intervals:
+            begin = max(scene_start, scene_start + int(round(speech_start * fps)))
+            finish = min(scene_end, scene_start + int(round(speech_end * fps)))
+            if finish <= begin:
+                continue
+            brow.location = base
+            brow.keyframe_insert("location", frame=max(scene_start, begin - 1))
+            brow.location.z = base.z + dz
+            brow.keyframe_insert("location", frame=begin)
+            brow.keyframe_insert("location", frame=finish)
+            brow.location = base
+            brow.keyframe_insert("location", frame=min(scene_end, finish + 1))
+
+
 def animate_speech_mouth(rig, intervals, scene_start, scene_end, fps):
     """Animate a simple mouth cycle during measured dialogue."""
     mouth = next((ob for ob in rig.children if ob.name.startswith("Mouth")), None)
@@ -1120,6 +1153,7 @@ def main():
                 and entry.get("kind") in ("balloon", "actor_dialogue")
             ]
             animate_speech_mouth(rig, speech_intervals, start, end, fps)
+            animate_speech_expression(rig, speech_intervals, start, end, fps, actor.get("ekspresi", actor.get("emosi", "netral")))
             make_actor_accessories(actor, rig, start, end, i)
             make_actor_comic_effects(actor, rig, start, end, i)
 
