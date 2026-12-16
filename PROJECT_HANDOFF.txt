@@ -59,3 +59,14 @@ Tujuan: catatan pemulihan konteks agar pekerjaan dapat dilanjutkan di obrolan ba
 - Jangan menyebut tes integrasi/visual berhasil jika hanya unit test yang lulus.
 - Mulai dengan memeriksa kondisi aktual di GitHub, karena branch main dapat berubah setelah file ini dibuat.
 \n8. UPDATE TERBARU\n- 2026-12-16: File handoff dibuat dan diverifikasi di GitHub.\n- 2026-12-16: Diagnosis CI diperjelas; mock WAV menggunakan escape byte ganda, menyebabkan 4x frame.\n- 2026-12-16: Perbaikan test dikirim pada commit 6dffb62e26ca53a26ddc6b1b6627037cb8a7f462. Periksa workflow untuk commit ini sebelum menyatakan CI hijau.\n
+
+9. STATUS DAN PERUBAHAN 2026-12-16 04:00 UTC
+- GitHub Actions untuk commit 6dffb62e26ca53a26ddc6b1b6627037cb8a7f462: completed/success; job syntax dan integration-smoke sama-sama sukses.
+  URL: https://github.com/yogyajunaidi-beep/nova-video-ai/actions/runs/49714220862
+- GitHub Actions untuk commit 8161ff9c0771035ba6e6f8b6b704acdae0e12f67: completed/success; job syntax dan integration-smoke sama-sama sukses.
+  URL: https://github.com/yogyajunaidi-beep/nova-video-ai/actions/runs/49714242847
+- Audit colab/blender_story.py menemukan bahwa berjalan, lari, menari, dan melompat sebelumnya menggunakan satu siklus ayunan anggota badan yang sama.
+- Perubahan terbaru pada commit a3c9d273bd0b4e16b28d86a39bad93cdfe64cf0c memisahkan profil gerakan berjalan, berlari, menari, dan melompat; memastikan keyframe akhir tepat pada frame akhir; menambahkan sway torso untuk tarian dan pola hop untuk lompatan.
+- CI untuk commit a3c9d273... belum diketahui saat catatan ini ditulis. Periksa Actions satu kali sebelum menganggap perubahan tervalidasi.
+- Strategi: jangan menambah tes duplikat. Gunakan workflow CI yang sudah ada untuk validasi perubahan; evaluasi kualitas visual melalui render demo end-to-end ketika pipeline tersedia.
+- Prioritas audit berikutnya: transisi dan gerak kamera, konsistensi pose sepanjang event, serta batas sinkronisasi audio/lip-sync (saat ini berbasis interval, bukan fonem).
