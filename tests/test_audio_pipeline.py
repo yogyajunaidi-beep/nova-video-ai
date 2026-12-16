@@ -163,7 +163,7 @@ def test_scene_duration_expands_when_speech_exceeds_scene(tmp_path, monkeypatch)
 def test_indonesian_dialogue_estimates_vowel_mouth_shapes():
     cues = estimate_mouth_cues("Halo dunia!")
     assert [cue["shape"] for cue in cues] == ["A", "O", "U", "I", "A"]
-    assert [cue["at"] for cue in cues] == [0.0, 0.2, 0.4, 0.6, 0.8]
+    assert [cue["at"] for cue in cues] == [1 / 11, 3 / 11, 6 / 11, 8 / 11, 9 / 11]
 
 
 
@@ -175,7 +175,7 @@ def test_indonesian_diphthongs_transition_between_mouth_shapes():
     assert vowel_shapes("pulau") == ["U", "A", "U"]
     assert vowel_shapes("amboi") == ["A", "O", "I"]
 
-def test_empty_or_consonant_only_dialogue_has_no_vowel_cues():
+def test_cue_timing_tracks_character_positions_and_word_gaps():\n    cues = estimate_mouth_cues("a   u")\n    assert [cue["at"] for cue in cues if cue["shape"] != "CLOSED"] == [0.0, 4 / 5]\n\n\ndef test_empty_or_consonant_only_dialogue_has_no_vowel_cues():
     assert estimate_mouth_cues("") == []
     assert all(cue["shape"] == "CLOSED" for cue in estimate_mouth_cues("hmmm"))
 
