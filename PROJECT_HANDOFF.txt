@@ -193,3 +193,14 @@ Tujuan: catatan pemulihan konteks agar pekerjaan dapat dilanjutkan di obrolan ba
 - Periksa run commit 7320cbee dan run handoff sesudahnya sebelum menandai perubahan workflow/dokumentasi selesai.
 - Batasan tetap: lip-sync berbasis estimasi kelompok vokal teks, bukan audio-to-phoneme; tidak mengestimasi penutupan bibir konsonan, tekanan suku kata, durasi fonem, atau coarticulation. CI membuktikan pipeline render/stream valid, bukan kualitas visual mulut telah ditinjau manusia.
 - Berikutnya: pastikan CI workflow baru hijau. Setelah itu, tingkatkan artikulasi konsonan secara terarah jika struktur rig/mulut mendukung; jangan mengklaim sinkronisasi fonetik akurat.
+
+
+22. CUE PENUTUPAN BIBIR KONSONAN BILABIAL M/B/P — 2026-12-16 04:22 UTC
+- Ditambahkan cue CLOSED untuk huruf M/B/P pada colab/lip_sync.py; cue diposisikan mengikuti hitungan nucleus vokal sebelum konsonan. Renderer colab/blender_story.py memakai faktor skala CLOSED (0.35, 0.12) untuk merapatkan bibir tanpa mengganti profil emosi wajah.
+- Commit 0c966f1edf20c89753b66443f8e1fdb1bf28e56a menambahkan cue bilabial; 77490b06bf9482041927946204c9a2b95bec5920 menyelaraskan posisi cue dengan timeline vokal; a12df8569eb5a2c419a51ace0e8d72e0b948e8bb menambahkan bentuk mulut CLOSED pada animator.
+- Test awal mengungkap asumsi lama bahwa teks tanpa vokal selalu menghasilkan daftar cue kosong. Test diperbaiki pada commit 3490e61dceede4034b2befa0000dcca686f04a4f: teks "hmmm" tidak menghasilkan cue vokal, tetapi boleh menghasilkan cue CLOSED. Run 49717465230 untuk commit tersebut completed/success; job syntax/unit tests dan integration-smoke/render video lengkap dengan speech/subtitle sama-sama sukses.
+  URL: https://github.com/yogyajunaidi-beep/nova-video-ai/actions/runs/49717465230
+- Audit urutan cue menemukan potensi konflik ketika cue CLOSED dan cue vokal memiliki posisi waktu sama. Commit 1f95787614a3d6e0ebf78d667949f2c10b3f56c0 mengubah urutan agar CLOSED diprioritaskan pada frame yang sama; commit 40d79962e9bd7bc0f4fcc45aba26fa91241abb84 menambah assertion urutan pada unit test.
+- CI untuk commit urutan 1f95787 (run 49717537721) dan commit test/handoff 40d7996 (run 49717555083) sedang berjalan saat catatan ini dibuat. Kedua run telah melaporkan job syntax sukses; integration-smoke sedang merender video lengkap. Periksa hasil final run 49717555083 sebelum menandai koreksi urutan sebagai tervalidasi.
+- Batasan: cue M/B/P masih heuristik berdasarkan ejaan dan jumlah vokal, bukan deteksi fonem pada waveform. Tes CI memastikan logika cue dan render/stream valid; belum ada penilaian visual manusia terhadap artikulasi mulut pada frame video.
+- Langkah berikutnya: tunggu run 49717555083; bila sukses, catat status final. Lanjutkan audit timing/coarticulation secara bertahap tanpa mengorbankan ekspresi emosi.
