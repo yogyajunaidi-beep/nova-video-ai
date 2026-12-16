@@ -159,3 +159,17 @@ Tujuan: catatan pemulihan konteks agar pekerjaan dapat dilanjutkan di obrolan ba
 - Kesimpulan: perubahan pemisahan profil ekspresi wajah dari channel gerak lengan/tubuh telah lolos CI dan smoke-render end-to-end. Ini tidak menggantikan tinjauan visual manual atas ekspresi/pose.
 - URL validasi final: https://github.com/yogyajunaidi-beep/nova-video-ai/actions/runs/49716374244
 - Langkah berikutnya: audit sinkronisasi gerak mulut dengan dialog dan ekspresi per-adegan; pertahankan cakupan tes yang ada, tambahkan tes terarah untuk temuan konkret, dan gunakan integration-smoke untuk validasi setelah perubahan.
+
+
+19. ESTIMASI ARTIKULASI MULUT BERBASIS TEKS INDONESIA — 2026-12-16 04:16 UTC
+- Sebelum perubahan, pemeriksaan run 49716595609 telah selesai success (syntax + integration-smoke, termasuk render MP4 lengkap dengan speech/subtitle).
+  URL: https://github.com/yogyajunaidi-beep/nova-video-ai/actions/runs/49716595609
+- Celah yang ditemukan: dialogue_timeline hanya meneruskan speaker dan waktu ke renderer; teks ujaran belum ikut dikirim ke animator mulut.
+- Commit e6e326bfce00967018ef539b179e4f440f0e6cd0 menambah colab/lip_sync.py dengan estimate_mouth_cues(), estimator sederhana berbasis kelompok vokal pada teks Indonesia (A/I/U/E/O dikelompokkan ke bentuk mulut A/I/O/U). Ini heuristik grafem, bukan pengenalan fonem/audio.
+- Commit c695615fa0dd7009268d46e5c0b931c7261c7c83 menambahkan teks ujaran ke setiap entri dialogue_timeline.
+- Commit 4627552801f48f5e1c46d66162057d5fd43717c8 menghubungkan teks timeline ke animate_speech_mouth(); animator kini mengubah lebar/tinggi mouth berdasarkan cue vokal sambil mengevaluasi kembali keyframe skala emosi yang sudah ada.
+- Commit b9a5f13d350d62eb0931d3e43fbf36ba980143ef mengubah cue pertama agar mulai di awal interval ujaran.
+- Commit e345b195b436fdc62dfec92b6078e0a4079544bb menambah unit tests untuk urutan cue "Halo dunia!", teks pada dialogue_timeline, dan teks tanpa vokal.
+- CI untuk commit e6e326b, c695615f, 46275528, b9a5f13, dan e345b19 sedang queued/in_progress ketika catatan ini dibuat. Periksa seluruh run yang relevan, khususnya commit tests terbaru dan handoff berikutnya; jangan menyatakan perubahan lolos sampai syntax dan integration-smoke sukses.
+- Risiko/limitasi: estimator berbasis grup vokal sederhana; belum menangani tekanan suku kata, konsonan bilabial/penutupan bibir, durasi fonem dari waveform, atau coarticulation. Bentuk karakter saat ini hanya satu mesh mulut oval yang diskalakan, sehingga ini lip-sync visual perkiraan.
+- Langkah berikutnya: tunggu CI terbaru; jika sukses, evaluasi apakah mouth keyframe berjalan pada render penuh dan pastikan tidak merusak ekspresi emosi. Jika gagal, ambil log spesifik dan perbaiki penyebab aktual.
