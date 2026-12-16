@@ -32,5 +32,5 @@ def estimate_mouth_cues(text):
         })
 
     # Keep deterministic ordering; at equal positions closure takes precedence.
-    cues.sort(key=lambda cue: (cue["at"], cue["shape"] != "CLOSED"))
+    cues.sort(key=lambda cue: (cue["at"], cue["shape"] == "CLOSED"))
     return cues
