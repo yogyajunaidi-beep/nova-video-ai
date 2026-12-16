@@ -1,5 +1,6 @@
 import json
 import wave
+from colab.lip_sync import estimate_mouth_cues
 from colab.audio_pipeline import (
     build_audio, collect_utterances, srt_timestamp, silent_project_duration,
     subtitles_enabled
@@ -154,3 +155,17 @@ def test_scene_duration_expands_when_speech_exceeds_scene(tmp_path, monkeypatch)
     assert result["scene_durations"] == [4.0, 2.0]
     assert result["dialogue_timeline"][0]["start"] == 0.0
     assert result["dialogue_timeline"][1]["start"] >= 2.0
+    assert result["dialogue_timeline"][0]["text"] == "Halo."
+    assert result["dialogue_timeline"][1]["text"] == "Percakapan panjang."
+
+
+
+def test_indonesian_dialogue_estimates_vowel_mouth_shapes():
+    cues = estimate_mouth_cues("Halo dunia!")
+    assert [cue["shape"] for cue in cues] == ["A", "O", "U", "I", "A"]
+    assert [cue["at"] for cue in cues] == [0.0, 0.2, 0.4, 0.6, 0.8]
+
+
+def test_empty_or_consonant_only_dialogue_has_no_vowel_cues():
+    assert estimate_mouth_cues("") == []
+    assert estimate_mouth_cues("hmmm") == []
