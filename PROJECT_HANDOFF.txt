@@ -29,8 +29,8 @@ Tujuan: catatan pemulihan konteks agar pekerjaan dapat dilanjutkan di obrolan ba
 - .github/workflows/validate-nova.yml diperluas agar menjalankan tests/test_emotion_aliases.py dan tests/test_audio_pipeline.py.
 
 4. COMMIT TERAKHIR YANG DIKETAHUI
-- Perubahan terakhir yang dikirim ke main: fd46a6a1c7b512907cff81c997da1ab8d9e499ae
-- Pesan commit: Mock ffmpeg output for silent audio unit test
+- Perubahan terakhir yang dikirim ke main: 6dffb62e26ca53a26ddc6b1b6627037cb8a7f462
+- Pesan commit: Fix WAV silence mock byte literal in audio tests
 - Commit sebelumnya yang terkait:
   - 2314db60be22df03809f549532da07372a9dddfe — mock external audio binaries in unit tests.
   - 35f6a5bb0d94b42aeac7e7d6f8e235ae7ed1f199 — perubahan sebelumnya pada tes audio/CI.
@@ -55,6 +55,7 @@ Tujuan: catatan pemulihan konteks agar pekerjaan dapat dilanjutkan di obrolan ba
 
 7. BATASAN DAN KEJUJURAN STATUS
 - Tidak ada bukti dalam catatan ini bahwa render visual penuh terbaru sudah diperiksa langsung.
-- Commit fd46a6a1... tidak lulus seluruh CI: integration-smoke sukses, syntax gagal karena mismatch jumlah frame pada mock WAV di satu tes.
+- Commit fd46a6a1... tidak lulus seluruh CI: integration-smoke sukses, syntax gagal karena byte literal mock WAV salah. Perbaikan dikirim pada commit 6dffb62e...; status CI perbaikan harus dicek kembali.
 - Jangan menyebut tes integrasi/visual berhasil jika hanya unit test yang lulus.
 - Mulai dengan memeriksa kondisi aktual di GitHub, karena branch main dapat berubah setelah file ini dibuat.
+\n8. UPDATE TERBARU\n- 2026-12-16: File handoff dibuat dan diverifikasi di GitHub.\n- 2026-12-16: Diagnosis CI diperjelas; mock WAV menggunakan escape byte ganda, menyebabkan 4x frame.\n- 2026-12-16: Perbaikan test dikirim pada commit 6dffb62e26ca53a26ddc6b1b6627037cb8a7f462. Periksa workflow untuk commit ini sebelum menyatakan CI hijau.\n
