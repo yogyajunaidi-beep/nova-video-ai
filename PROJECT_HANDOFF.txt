@@ -213,3 +213,9 @@ Tujuan: catatan pemulihan konteks agar pekerjaan dapat dilanjutkan di obrolan ba
 - Run 49717662633 untuk commit dokumentasi sebelumnya masih in_progress saat diperiksa; syntax sukses, integration-smoke masih memasang stack render. Periksa status final.
 - Batasan: ini tetap heuristik teks. Diftong dipisah secara visual menjadi dua cue dengan pembagian waktu sederhana; belum ada alignment akustik, durasi fonem riil, stress, atau coarticulation. Jangan klaim kualitas visual tanpa inspeksi frame.
 - Langkah berikutnya: validasi CI untuk commit 025fe1b; bila gagal, ambil log dan koreksi. Setelah lolos, pertimbangkan timing berbasis posisi karakter/konsonan yang lebih realistis sebelum menambah kategori fonetik baru.
+
+
+24. KOREKSI ASSERTION TES DIF TONG — 2026-12-16 04:24 UTC
+- Run 49717785034 untuk commit 025fe1b gagal pada satu unit test baru (19 lulus, 1 gagal). Log menunjukkan kata "pantai" juga benar menghasilkan cue CLOSED untuk huruf P; test awal keliru membandingkan seluruh cue seolah hanya berisi vokal.
+- Implementasi cue diftong tidak diubah. Test diperbaiki pada commit 7b9943d36cbbd96d4a456282bcd3ecf5376a0093 dengan memfilter cue CLOSED sebelum memeriksa urutan bentuk vokal. Ini menjaga pengujian diftong dan bilabial secara bersamaan.
+- CI untuk commit 7b9943d perlu diperiksa; jangan menandai fitur diftong selesai sebelum syntax/unit tests dan integration-smoke sukses.
