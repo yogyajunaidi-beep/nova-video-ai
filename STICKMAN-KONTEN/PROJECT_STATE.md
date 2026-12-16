@@ -45,3 +45,11 @@ Create and approve **Hybrid 3D Comedy Visual Style Bible v1.0**, followed by Cha
 - Hybrid 3D Comedy Visual Style Bible v1.0 is approved by the user as the official visual standard. Its character reference wording has been amended to reflect the two-tuft override.
 - `CHARACTER_BIBLE_v1.0.md` created as a draft following Prompt 11. Visual identity is specified; name, personality, motivation, weakness, voice, exact proportions and measured turnaround remain unresolved.
 - Next: user review of Character Bible; then create a new two-tuft model sheet/turnaround and consistency tests. Production remains HOLD; no video production started.
+
+
+## Master Character Model Sheet — concept draft, 16 December 2026
+- Generated a visual concept sheet showing front, three-quarter, side, rear, three-quarter rear, and face close-up, using the approved two-tuft identity and Hybrid 3D Comedy direction.
+- Status: **DRAFT / NOT APPROVED**. It is a visual exploration, not a measured production turnaround. Do not treat proportions or geometry as final until user review and measurement.
+- Review requirements: confirm two-tuft silhouette, head/face design, body/limb/hand/shoe proportions, and cross-view consistency. Revise any inconsistencies before approval.
+- The generated image is attached in the conversation; it has not been committed as a binary asset to GitHub.
+- Next: user approves or requests revisions. Only after approval should a measured model sheet and production reference pack be locked.
