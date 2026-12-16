@@ -16,10 +16,11 @@ from pathlib import Path
 
 def collect_utterances(project):
     items = []
-    for scene in project.get("adegan", []):
+    for scene_index, scene in enumerate(project.get("adegan", [])):
         narration = str(scene.get("narasi", "")).strip()
         if narration:
-            items.append({"speaker": "Narator", "text": narration, "voice": "narrator"})
+            items.append({"speaker": "Narator", "text": narration, "voice": "narrator",
+                          "scene_index": scene_index, "kind": "narration"})
         cast = scene.get("tokoh", [])
         actor_ids = []
         actor_voice = {}
@@ -40,9 +41,10 @@ def collect_utterances(project):
                 if dialogue:
                     actor_id = str(actor.get("id", f"tokoh_{actor_index}"))
                     items.append({"speaker": actor_id, "text": dialogue,
-                                  "voice": actor_voice[actor_id]})
+                                  "voice": actor_voice[actor_id], "scene_index": scene_index,
+                                  "kind": "actor_dialogue"})
         if has_balloons:
-            for balloon in balloons:
+            for balloon_index, balloon in enumerate(balloons):
                 if not isinstance(balloon, dict):
                     continue
                 line = str(balloon.get("teks", "")).strip()
@@ -50,9 +52,10 @@ def collect_utterances(project):
                     continue
                 speaker_id = str(balloon.get("oleh", "Narator"))
                 items.append({"speaker": speaker_id, "text": line,
-                              "voice": actor_voice.get(speaker_id, "character_1")})
+                              "voice": actor_voice.get(speaker_id, "character_1"),
+                              "scene_index": scene_index, "kind": "balloon",
+                              "balloon_index": balloon_index})
     return items
-
 
 def wav_duration(path):
     with wave.open(str(path), "rb") as wav:
@@ -122,7 +125,7 @@ def build_audio(project_path, output_dir, voice="id", rate=155, gap=0.25):
     engine = shutil.which("espeak-ng")
     if not engine:
         raise RuntimeError("NOVA membutuhkan espeak-ng untuk membuat narasi/dialog.")
-    subtitle_rows, concat_rows = [], []
+    subtitle_rows, concat_rows, dialogue_timeline = [], [], []
     cursor = 0.0
     with tempfile.TemporaryDirectory(prefix="nova-audio-") as temp:
         temp_dir = Path(temp)
@@ -141,6 +144,9 @@ def build_audio(project_path, output_dir, voice="id", rate=155, gap=0.25):
             if duration <= 0:
                 raise RuntimeError(f"Audio kosong pada baris {index}.")
             start, end = cursor, cursor + duration
+            timeline_item = {key: utterance[key] for key in ("scene_index", "kind", "balloon_index") if key in utterance}
+            timeline_item.update({"start": round(start, 3), "end": round(end, 3), "speaker": utterance["speaker"]})
+            dialogue_timeline.append(timeline_item)
             if captions:
                 subtitle_rows.append(
                     f"{index}\n{srt_timestamp(start)} --> {srt_timestamp(end)}\n"
@@ -168,7 +174,7 @@ def build_audio(project_path, output_dir, voice="id", rate=155, gap=0.25):
     subtitle_path.write_text("\n".join(subtitle_rows), encoding="utf-8")
     return {"audio": str(audio_path), "subtitles": str(subtitle_path),
             "duration_seconds": round(cursor, 3), "segments": len(utterances),
-            "silent": False, "subtitles_enabled": captions}
+            "silent": False, "subtitles_enabled": captions, "dialogue_timeline": dialogue_timeline}
 
 
 def main():
