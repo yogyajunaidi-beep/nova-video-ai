@@ -1,0 +1,59 @@
+NOVA VIDEO AI — PROJECT HANDOFF
+Dibuat: 2026-12-16 03:55 UTC
+Tujuan: catatan pemulihan konteks agar pekerjaan dapat dilanjutkan di obrolan baru tanpa mengulang dari awal.
+
+1. REPOSITORI
+- GitHub: https://github.com/yogyajunaidi-beep/nova-video-ai
+- Pemilik/repo: yogyajunaidi-beep/nova-video-ai
+- Cabang kerja: main
+- Fokus produk: AI Video Renderer NOVA.
+- Jalur renderer utama yang telah ditetapkan: Blender CPU.
+- Jalur GPU lama: eksperimen terpisah, bukan prasyarat utama.
+- Target penggunaan: jalur gratis/Colab bila memungkinkan.
+
+2. TUJUAN DAN PREFERENSI KERJA
+- Lanjutkan dari kondisi repo terbaru di branch main; jangan menganggap ringkasan ini lebih baru daripada GitHub.
+- Pengguna ingin pemeriksaan dan perbaikan dilakukan proaktif, otomatis sejauh tool/koneksi memungkinkan, dan tidak terus meminta persetujuan untuk setiap langkah rutin.
+- Gabungkan pengujian yang relevan; hindari tes berulang yang tidak menambah keyakinan.
+- Jangan mengklaim fitur, render visual, atau CI lulus sebelum ada bukti langsung.
+- Prioritas produk: cerita JSON -> adegan Blender -> karakter/gerakan/ekspresi -> dialog/audio/subtitle -> MP4 yang bisa diputar.
+- Prioritaskan kualitas gerakan karakter, ekspresi sesuai emosi Indonesia, sinkronisasi dialog/audio/subtitle, durasi adegan, dan hasil render nyata.
+- CI hijau bukan bukti tunggal bahwa hasil visual sudah layak ditonton.
+
+3. KONDISI TEKNIS YANG SUDAH DILAPORKAN
+- Dokumentasi README utama dan panduan Colab sebelumnya diperbarui; workflow CI terkait pada commit dokumentasi dilaporkan sukses.
+- Pemeriksaan sebelumnya melaporkan render integrasi Blender CPU, normalisasi alias emosi Indonesia, dan audio/dialog/subtitle tercakup dalam tes.
+- colab/audio_pipeline.py telah disesuaikan agar durasi adegan implisit memakai helper scene_duration_seconds, mengikuti fallback renderer (berdasarkan narasi; minimum 4 detik, maksimum 9 detik untuk fallback).
+- Batas total durasi proyek audio tetap 60 detik.
+- tests/test_audio_pipeline.py ditambah untuk durasi implisit dan kemudian diperbaiki agar pemanggilan binary eksternal (FFmpeg/eSpeak) dimock di unit test.
+- .github/workflows/validate-nova.yml diperluas agar menjalankan tests/test_emotion_aliases.py dan tests/test_audio_pipeline.py.
+
+4. COMMIT TERAKHIR YANG DIKETAHUI
+- Perubahan terakhir yang dikirim ke main: fd46a6a1c7b512907cff81c997da1ab8d9e499ae
+- Pesan commit: Mock ffmpeg output for silent audio unit test
+- Commit sebelumnya yang terkait:
+  - 2314db60be22df03809f549532da07372a9dddfe — mock external audio binaries in unit tests.
+  - 35f6a5bb0d94b42aeac7e7d6f8e235ae7ed1f199 — perubahan sebelumnya pada tes audio/CI.
+  - a934e677610769107f63654bdd628cf5570bd25c dan 13c6d9bda8fbd69647ecbeb82dff7610444d1542 — workflow dokumentasi yang dilaporkan sukses.
+
+5. STATUS CI PADA PEMBUATAN CATATAN (2026-12-16 03:54:23 UTC)
+- Workflow run ID 49713842468, commit fd46a6a1...: status in_progress, belum ada conclusion.
+  URL: https://github.com/yogyajunaidi-beep/nova-video-ai/actions/runs/49713842468
+- Workflow run ID 49713732839, commit 2314db60...: failure. Log menunjukkan satu unit test gagal karena mencoba menjalankan ffmpeg sungguhan, sementara binary tidak tersedia di runner; 13 tes lulus. Tes tersebut kemudian diperbaiki pada commit fd46a6a1...; tunggu hasil rerun sebelum menyimpulkan.
+- Workflow run ID 49713571952, commit 35f6a5bb...: failure pada tes sebelumnya terkait binary eksternal.
+- Workflow dokumentasi pada commit a934e677... dan 13c6d9...: success.
+- Catatan: status run terbaru bisa berubah; cek GitHub Actions lagi sebelum melanjutkan.
+
+6. LANGKAH PERTAMA DI OBROLAN BARU
+1) Baca file ini dari branch main.
+2) Ambil status terbaru GitHub Actions dan detail job/log untuk commit terbaru; khususnya run 49713842468.
+3) Jika masih gagal, identifikasi error dari log aktual dan perbaiki penyebabnya. Jangan menutupi kegagalan atau sekadar menonaktifkan tes bermakna.
+4) Setelah CI lulus, audit kode renderer/audio dan jalankan pengujian terpadu seperlunya.
+5) Lanjutkan peningkatan gerak karakter, ekspresi emosi, sinkronisasi audio/subtitle, dan validasi MP4 nyata.
+6) Perbarui file handoff ini setiap ada perubahan penting: commit terbaru, status CI, bug yang ditemukan, perbaikan, dan langkah berikutnya.
+
+7. BATASAN DAN KEJUJURAN STATUS
+- Tidak ada bukti dalam catatan ini bahwa render visual penuh terbaru sudah diperiksa langsung.
+- Tidak ada bukti bahwa commit terakhir fd46a6a1... sudah lulus CI pada saat file dibuat.
+- Jangan menyebut tes integrasi/visual berhasil jika hanya unit test yang lulus.
+- Mulai dengan memeriksa kondisi aktual di GitHub, karena branch main dapat berubah setelah file ini dibuat.
