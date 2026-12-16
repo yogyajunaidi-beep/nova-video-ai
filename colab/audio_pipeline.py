@@ -12,8 +12,12 @@ import subprocess
 import tempfile
 import wave
 from pathlib import Path
-from phoneme_alignment import estimate_espeak_mouth_cues
-from lip_sync import estimate_mouth_cues
+try:
+    from .phoneme_alignment import estimate_espeak_mouth_cues
+    from .lip_sync import estimate_mouth_cues
+except ImportError:  # direct script execution from the colab directory
+    from phoneme_alignment import estimate_espeak_mouth_cues
+    from lip_sync import estimate_mouth_cues
 
 
 def collect_utterances(project):
@@ -169,13 +173,13 @@ def build_audio(project_path, output_dir, voice="id", rate=155, gap=0.25):
                     utterance["text"], voice=voice, rate=speed, pitch=pitch,
                     duration_seconds=duration
                 )
+                cue_source = "espeak_phoneme_events" if mouth_cues else "text_fallback"
                 if not mouth_cues:
                     mouth_cues = estimate_mouth_cues(utterance["text"])
                 timeline_item.update({"start": round(start, 3), "end": round(end, 3),
                                       "speaker": utterance["speaker"], "text": utterance["text"],
                                       "mouth_cues": mouth_cues,
-                                      "mouth_cue_source": "espeak_phoneme_events"
-                                      if mouth_cues and estimate_espeak_mouth_cues else "text_fallback"})
+                                      "mouth_cue_source": cue_source})
                 dialogue_timeline.append(timeline_item)
                 if captions:
                     subtitle_rows.append(
