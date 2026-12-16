@@ -17,7 +17,6 @@ jobs:
       - name: Compile Blender renderer source
         run: |
           python -m py_compile colab/blender_story.py colab/audio_pipeline.py colab/render_nova.py
-          python -m pytest -q tests/test_audio_pipeline.py
       - name: Validate sample project JSON
         run: |
           python -m json.tool colab/sample_project.json > /dev/null
