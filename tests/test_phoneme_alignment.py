@@ -30,6 +30,10 @@ def test_phoneme_event_positions_are_clamped_to_audio_duration():
 
 
 def test_espeak_library_returns_audio_timed_indonesian_cues_when_available():
+    import pytest
+    from colab import phoneme_alignment
+    if phoneme_alignment._load_library() is None:
+        pytest.skip("eSpeak NG shared library is installed only in integration-smoke")
     cues = estimate_espeak_mouth_cues(
         "Mama pergi ke pantai.", voice="id", rate=155, pitch=48,
         duration_seconds=2.0
