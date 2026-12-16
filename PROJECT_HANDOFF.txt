@@ -173,3 +173,10 @@ Tujuan: catatan pemulihan konteks agar pekerjaan dapat dilanjutkan di obrolan ba
 - CI untuk commit e6e326b, c695615f, 46275528, b9a5f13, dan e345b19 sedang queued/in_progress ketika catatan ini dibuat. Periksa seluruh run yang relevan, khususnya commit tests terbaru dan handoff berikutnya; jangan menyatakan perubahan lolos sampai syntax dan integration-smoke sukses.
 - Risiko/limitasi: estimator berbasis grup vokal sederhana; belum menangani tekanan suku kata, konsonan bilabial/penutupan bibir, durasi fonem dari waveform, atau coarticulation. Bentuk karakter saat ini hanya satu mesh mulut oval yang diskalakan, sehingga ini lip-sync visual perkiraan.
 - Langkah berikutnya: tunggu CI terbaru; jika sukses, evaluasi apakah mouth keyframe berjalan pada render penuh dan pastikan tidak merusak ekspresi emosi. Jika gagal, ambil log spesifik dan perbaiki penyebab aktual.
+
+
+20. DIAGNOSIS CI AWAL LIP-SYNC DAN KOREKSI PEMENGGALAN VOKAL — 2026-12-16 04:17 UTC
+- Run 49716868351 untuk commit e345b195b436fdc62dfec92b6078e0a4079544bb: syntax gagal pada test_indonesian_dialogue_estimates_vowel_mouth_shapes; 17 tes lulus, 1 gagal. Integration-smoke masih berjalan saat log diperiksa.
+- Log menunjukkan regex awal menggabungkan rangkaian vokal "ia" pada kata "dunia" menjadi satu nucleus, padahal untuk estimasi suku kata Indonesia bentuk ini perlu dipisah menjadi /i/ + /a/. Ini kegagalan asumsi estimator/test, bukan kegagalan renderer.
+- Koreksi commit 7f04cc3a8efda3518e132e65e7ec715502b309d1: estimator kini mengelompokkan diftong umum "ai", "au", "oi" dan memisahkan vokal lain satu per satu, sehingga "Halo dunia!" menghasilkan cue A, O, U, I, A.
+- CI untuk commit koreksi dan integrasi penuh masih menunggu. Periksa run terbaru sebelum menyimpulkan. Catatan tetap menyebut estimator ini heuristik grafem sederhana; bukan pemodelan fonetik lengkap.
