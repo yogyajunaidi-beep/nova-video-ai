@@ -147,3 +147,15 @@ Tujuan: catatan pemulihan konteks agar pekerjaan dapat dilanjutkan di obrolan ba
 - Renderer now applies facial profile without rewriting arm pose channels, avoiding direct interference with locomotion/action arm keyframes.
 - Added tests for core facial profile coverage, distinctness, aliases, and neutral fallback.
 - CI validation is pending; do not claim runtime success until the full Blender integration workflow completes.
+
+
+18. VALIDASI PROFIL EKSPRESI WAJAH — 2026-12-16 04:14 UTC
+- Validasi terbaru selesai untuk rangkaian perubahan profil emosi dan pemisahan ekspresi wajah dari animasi tubuh.
+- Run 49716331075 (commit 36a4aa3): completed/success.
+- Run 49716347337 (commit 1d0f93a): completed/success.
+- Run 49716360105 (commit a511618): completed/success.
+- Run 49716374244 (commit de82df9, handoff): completed/success. Job syntax dan integration-smoke sama-sama sukses.
+- Pada run 49716374244, compile renderer, seluruh unit tests, validasi sample JSON, instalasi stack CPU, render video lengkap dengan speech/subtitle, serta pemeriksaan stream MP4 berhasil.
+- Kesimpulan: perubahan pemisahan profil ekspresi wajah dari channel gerak lengan/tubuh telah lolos CI dan smoke-render end-to-end. Ini tidak menggantikan tinjauan visual manual atas ekspresi/pose.
+- URL validasi final: https://github.com/yogyajunaidi-beep/nova-video-ai/actions/runs/49716374244
+- Langkah berikutnya: audit sinkronisasi gerak mulut dengan dialog dan ekspresi per-adegan; pertahankan cakupan tes yang ada, tambahkan tes terarah untuk temuan konkret, dan gunakan integration-smoke untuk validasi setelah perubahan.
