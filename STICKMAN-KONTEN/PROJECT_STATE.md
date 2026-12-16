@@ -37,3 +37,11 @@ Create and approve **Hybrid 3D Comedy Visual Style Bible v1.0**, followed by Cha
 - Hybrid 3D Comedy direction remains approved and permanent; detailed technical parameters are draft pending explicit user sign-off.
 - Next: user reviews Style Bible; then Character Bible/model sheet and controlled consistency tests.
 - Production remains HOLD; no video production started.
+
+
+## Approved character design decision — 16 December 2026
+- User explicitly selected **TWO curved hair tufts** as the permanent official character design.
+- This decision supersedes legacy source images/turnarounds that show three tufts. Do not use three-tuft references as production conditioning assets.
+- Hybrid 3D Comedy Visual Style Bible v1.0 is approved by the user as the official visual standard. Its character reference wording has been amended to reflect the two-tuft override.
+- `CHARACTER_BIBLE_v1.0.md` created as a draft following Prompt 11. Visual identity is specified; name, personality, motivation, weakness, voice, exact proportions and measured turnaround remain unresolved.
+- Next: user review of Character Bible; then create a new two-tuft model sheet/turnaround and consistency tests. Production remains HOLD; no video production started.
