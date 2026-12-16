@@ -25,7 +25,7 @@ from mathutils import Vector
 _SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 if _SCRIPT_DIR not in sys.path:
     sys.path.insert(0, _SCRIPT_DIR)
-from emotion_aliases import normalize_emotion
+from emotion_aliases import normalize_emotion, emotion_facial_profile
 
 def material(name, color, roughness=0.65, metallic=0.0):
     m = bpy.data.materials.new(name)
@@ -547,50 +547,32 @@ def animate_actor(rig, action, start, end, fps, expression='netral'):
         pb['spine'].rotation_euler[1]=torso
         pb['spine'].keyframe_insert('rotation_euler',frame=start)
         pb['spine'].keyframe_insert('rotation_euler',frame=end)
-    emotion=normalize_emotion(expression)
-    emotion_pose={
-        'senang': (0.12,-0.10,-0.08), 'gembira': (0.12,-0.10,-0.08),
-        'sedih': (-0.22,0.12,0.04), 'marah': (0.04,0.0,0.18),
-        'takut': (-0.16,-0.08,-0.12), 'terkejut': (0.18,0.0,0.0),
-        'bingung': (0.0,0.0,0.22), 'netral': (0,0,0)
-    }
-    head=pb['head']
-    head.rotation_euler=emotion_pose.get(emotion,(0,0,0))
-    brow_offsets={
-        'senang': (0.035,0.035), 'gembira': (0.035,0.035),
-        'sedih': (-0.035,-0.035), 'marah': (-0.025,-0.025),
-        'takut': (0.055,0.055), 'terkejut': (0.075,0.075),
-        'bingung': (0.055,-0.025),
-        'netral': (0.0,0.0)
-    }
-    brows=[ob for ob in rig.children if ob.name.startswith('Brow_')]
-    for brow,dz in zip(brows,brow_offsets.get(emotion,(0.0,0.0))):
+    # Facial emotion is layered independently; it must not overwrite action/locomotion arms.
+    emotion = normalize_emotion(expression)
+    head_rotation, brow_offsets, mouth_scale, mouth_rotation_y = emotion_facial_profile(emotion)
+    head = pb['head']
+    head.rotation_euler = head_rotation
+    head.keyframe_insert('rotation_euler', frame=start)
+    head.keyframe_insert('rotation_euler', frame=end)
+
+    brows = [ob for ob in rig.children if ob.name.startswith('Brow_')]
+    for brow, dz in zip(brows, brow_offsets):
         if '_nova_base_z' not in brow:
-            brow['_nova_base_z']=float(brow.location.z)
-        brow.location.z=float(brow.get('_nova_base_z',brow.location.z))+dz
-        brow.keyframe_insert('location',frame=start)
-        brow.keyframe_insert('location',frame=end)
-    head.keyframe_insert('rotation_euler',frame=start)
-    head.keyframe_insert('rotation_euler',frame=end)
-    mouth=next((ob for ob in rig.children if ob.name.startswith('Mouth')),None)
+            brow['_nova_base_z'] = float(brow.location.z)
+        brow.location.z = float(brow.get('_nova_base_z', brow.location.z)) + dz
+        brow.keyframe_insert('location', frame=start)
+        brow.keyframe_insert('location', frame=end)
+
+    mouth = next((ob for ob in rig.children if ob.name.startswith('Mouth')), None)
     if mouth:
-        mouth.rotation_euler=(0,0,0)
-        mouth.scale=(.105,.025,.035)
-        if emotion in ('senang','gembira'): mouth.scale=(.11,.025,.065)
-        elif emotion=='sedih':
-            mouth.scale=(.09,.025,.018)
-            mouth.rotation_euler[1]=math.pi
-        elif emotion in ('terkejut','takut'): mouth.scale=(.055,.025,.075)
-        elif emotion=='marah': mouth.scale=(.12,.025,.022)
-        for prop in ('scale','rotation_euler'):
-            mouth.keyframe_insert(prop,frame=start)
-            mouth.keyframe_insert(prop,frame=end)
-    if emotion in ('senang','gembira','sedih','takut'):
-        arm_angles=(-.35,.35) if emotion in ('senang','gembira') else (.25,-.25)
-        for name,angle in (('arm.L',arm_angles[0]),('arm.R',arm_angles[1])):
-            pb[name].rotation_euler[1]=angle
-            pb[name].keyframe_insert('rotation_euler',frame=start)
-            pb[name].keyframe_insert('rotation_euler',frame=end)
+        mouth.scale = mouth_scale
+        mouth.rotation_euler = (0, mouth_rotation_y, 0)
+        mouth.keyframe_insert('scale', frame=start)
+        mouth.keyframe_insert('scale', frame=end)
+        mouth.keyframe_insert('rotation_euler', frame=start)
+        mouth.keyframe_insert('rotation_euler', frame=end)
+
+
 def animate_eye_blinks(rig, scene_start, scene_end, fps):
     """Create occasional deterministic blinks without external assets or randomness."""
     eyes = [ob for ob in rig.children if ob.name.startswith("Eye_")]
