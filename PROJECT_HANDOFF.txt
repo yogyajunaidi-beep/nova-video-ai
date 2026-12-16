@@ -91,3 +91,12 @@ Tujuan: catatan pemulihan konteks agar pekerjaan dapat dilanjutkan di obrolan ba
 - URL: https://github.com/yogyajunaidi-beep/nova-video-ai/actions/runs/49714679886
 - Perbaikan workflow untuk menghapus feed APT Microsoft opsional yang mengembalikan 403 terbukti menyelesaikan hambatan instalasi.
 - Berikutnya: lanjut audit transisi kamera. Implementasi transisi 'fade' saat ini hanya pull-in kamera, bukan fade visual; rencanakan compositor/overlay yang kompatibel Workbench dan validasi melalui smoke-render yang sudah ada.
+
+
+12. IMPLEMENTASI TRANSISI FADE VISUAL — 2026-12-16
+- Commit renderer: 78a34e7fefeed5b82cbce20abd9cda34600a20a1 (Implement real compositor-based incoming fade transition).
+- Mengganti implementasi lama yang hanya menggerakkan kamera dengan fade-in gambar sungguhan melalui Blender compositor: Render Layers → MixRGB (black ke image) → Composite.
+- Faktor mix dianimasikan dari 0 (hitam) ke 1 (gambar penuh) selama durasi transisi; pipeline tetap memakai Blender Workbench untuk render CPU dan FFmpeg untuk MP4.
+- Validasi end-to-end untuk commit ini masih menunggu GitHub Actions. Jangan menyatakan efek visual sudah diverifikasi sebelum smoke-render sukses dan hasilnya ditinjau.
+- Run sukses sebelumnya: 49714679886 (workflow syntax + CPU render MP4 dengan video/audio/subtitle).
+- Berikutnya: periksa CI commit 78a34e7; jika lolos, lanjut audit event kamera yang overlap. Jika compositor menyebabkan masalah, ambil log spesifik dan perbaiki sebelum perubahan lain.
