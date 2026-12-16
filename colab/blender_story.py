@@ -829,8 +829,13 @@ def main():
             actor_scale=float(actor.get("skala",1.0) or 1.0)
             rig.location=(actor_x,0,actor_y)
             rig.scale=(actor_scale,actor_scale,actor_scale)
+            facing=str(actor.get("hadap","depan") or "depan").strip().lower()
+            facing_angles={"depan":0.0,"kamera":0.0,"kiri":-math.pi/2,
+                           "kanan":math.pi/2,"belakang":math.pi}
+            rig.rotation_euler[2]=facing_angles.get(facing,0.0)
             rig.keyframe_insert("location",frame=start)
             rig.keyframe_insert("scale",frame=start)
+            rig.keyframe_insert("rotation_euler",frame=start)
 
             # Source ZIP actor entrance: animate from an off-screen side or pop.
             entrance=actor.get("masuk")
