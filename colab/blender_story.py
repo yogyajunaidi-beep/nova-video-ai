@@ -793,13 +793,13 @@ def main():
         before=set(scene.objects)
         make_stage(str(sc.get("latar","studio")).lower(),str(sc.get("waktu","siang")).lower(),i)
         make_story_props(sc,i)
-        animate_story_props(sc,start,end,fps,i)
         created=[o for o in scene.objects if o not in before]
         for ob in created:
             ob.hide_render=True; ob.keyframe_insert("hide_render",frame=1)
             ob.hide_render=False; ob.keyframe_insert("hide_render",frame=start)
             ob.hide_render=False; ob.keyframe_insert("hide_render",frame=end)
             ob.hide_render=True; ob.keyframe_insert("hide_render",frame=end+1)
+        animate_story_props(sc,start,end,fps,i)
         active_ids={str(a.get("id","main")) for a in shot_actors}
         for actor_id,entry in actors.items():
             is_active=actor_id in active_ids
