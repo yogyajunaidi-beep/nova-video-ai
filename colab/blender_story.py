@@ -347,6 +347,49 @@ def make_timed_text(scene_spec, scene_start, scene_end, fps, idx):
         label.hide_render=True; label.keyframe_insert("hide_render",frame=min(scene_end+1,finish+1))
 
 
+
+def make_actor_comic_effects(actor, rig, scene_start, scene_end, idx):
+    """Add simple comic glyphs above an actor for source ZIP efek/benda icon names."""
+    raw = actor.get("efek", actor.get("benda", []))
+    if isinstance(raw, str):
+        effects = [raw]
+    elif isinstance(raw, list):
+        effects = [str(v.get("jenis", "")) if isinstance(v, dict) else str(v) for v in raw]
+    else:
+        effects = []
+    glyphs = {
+        "tanda_seru": "!", "tanya": "?", "hati": "♥", "bintang": "★",
+        "kilau": "✦", "zzz": "Zzz", "bohlam": "💡", "not": "♪",
+        "keringat": "💧", "centang": "✓", "silang": "✕", "koin": "$",
+        "debu": "…", "gerak": "〰", "awan_pikir": "☁", "awan": "☁"
+    }
+    colors = {
+        "tanda_seru": (.95,.12,.08), "tanya": (.12,.32,.95),
+        "hati": (.95,.12,.32), "bintang": (1,.72,.08),
+        "kilau": (1,.78,.12), "zzz": (.25,.38,.85),
+        "bohlam": (1,.72,.08), "not": (.25,.35,.9),
+        "keringat": (.15,.55,.95), "centang": (.1,.65,.25),
+        "silang": (.85,.12,.12), "koin": (.95,.68,.08),
+        "debu": (.5,.48,.42), "gerak": (.2,.45,.85),
+        "awan_pikir": (.55,.58,.65), "awan": (.55,.58,.65)
+    }
+    for j, kind in enumerate(effects):
+        kind = kind.lower().strip()
+        if kind not in glyphs:
+            continue
+        bpy.ops.object.text_add(location=(rig.location.x + (j-(len(effects)-1)/2)*.42, -0.82, rig.location.z+2.35), rotation=(math.pi/2,0,0))
+        ob = bpy.context.object
+        ob.name = "NOVA_ComicEffect_"+str(idx)+"_"+str(actor.get("id","actor"))+"_"+str(j)
+        ob.data.body = glyphs[kind]
+        ob.data.size = .62
+        ob.data.align_x = "CENTER"
+        ob.data.materials.append(material("NOVA_ComicEffectMat_"+str(idx)+"_"+str(j), colors[kind]))
+        ob.hide_render = True; ob.keyframe_insert("hide_render", frame=1)
+        ob.hide_render = False; ob.keyframe_insert("hide_render", frame=scene_start)
+        ob.hide_render = False; ob.keyframe_insert("hide_render", frame=scene_end)
+        ob.hide_render = True; ob.keyframe_insert("hide_render", frame=scene_end+1)
+
+
 def make_actor_accessories(actor, rig, scene_start, scene_end, idx):
     """Create simple stickman backpack and handheld prop from ZIP actor fields."""
     made = []
@@ -1016,6 +1059,7 @@ def main():
 
             animate_actor_sequence(rig,actor,sc,start,end,fps)
             make_actor_accessories(actor, rig, start, end, i)
+            make_actor_comic_effects(actor, rig, start, end, i)
 
             # Source ZIP actor exit: move the rig out of frame after its exit time.
             exit_spec=actor.get("keluar")
