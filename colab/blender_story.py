@@ -316,12 +316,12 @@ def make_speech_balloons(scene_spec, actors, scene_start, scene_end, fps, idx, t
                 finish = min(scene_end, begin + int(round(duration * fps)))
         if finish <= begin:
             continue
-        bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=12, location=(x, -0.65, z + 3.8))
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=12, location=(x, -0.65, z + 3.0))
         bubble = bpy.context.object
         bubble.name = "NOVA_Balloon_"+str(idx)+"_"+str(j)
-        bubble.scale = (1.05, .08, .38)
+        bubble.scale = (.78, .07, .28)
         bubble.data.materials.append(material("NOVA_BalloonWhite_"+str(idx)+"_"+str(j), (1.0,.98,.88)))
-        bpy.ops.object.text_add(location=(x, -0.82, z+3.72), rotation=(math.pi/2,0,0))
+        bpy.ops.object.text_add(location=(x, -0.82, z+2.92), rotation=(math.pi/2,0,0))
         label = bpy.context.object
         label.name = "NOVA_BalloonText_"+str(idx)+"_"+str(j)
         label.data.body = str(item.get("teks", ""))[:100]
