@@ -70,3 +70,19 @@ def test_mux_duration_covers_longer_audio_or_video():
     assert target_duration(10, 12.5) == 12.5
     assert target_duration(15, 12.5) == 15
     assert target_duration(10, 10) == 10
+
+
+
+def test_dialogue_timeline_keeps_scene_and_balloon_identity():
+    project = {"adegan": [
+        {"narasi": "Pembuka.", "balon": [
+            {"oleh": "hero", "teks": "Halo!"},
+            {"oleh": "teman", "teks": "Hai!"}
+        ]},
+        {"narasi": "Penutup."}
+    ]}
+    rows = collect_utterances(project)
+    assert [(r["scene_index"], r["kind"], r.get("balloon_index")) for r in rows] == [
+        (0, "narration", None), (0, "balloon", 0),
+        (0, "balloon", 1), (1, "narration", None)
+    ]
