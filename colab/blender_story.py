@@ -1096,13 +1096,35 @@ def animate_incoming_transition(cam, scene_spec, scene_start, scene_end, fps, id
         flash.hide_render = True
         flash.keyframe_insert("hide_render", frame=min(scene_end, finish + 1))
     elif kind == "fade":
-        # A short camera pull-in is used as a restrained fade-like transition
-        # until a dedicated compositor fade is introduced.
-        base = cam.location.copy()
-        cam.location = base + Vector((0, 1.0, 0))
-        cam.keyframe_insert("location", frame=scene_start)
-        cam.location = base
-        cam.keyframe_insert("location", frame=finish)
+        # A true image fade, applied after Workbench rendering by Blender's compositor.
+        scene = bpy.context.scene
+        scene.use_nodes = True
+        tree = scene.node_tree
+        mix = tree.nodes.get("NOVA_Fade_Mix")
+        if mix is None:
+            tree.nodes.clear()
+            render_layers = tree.nodes.new("CompositorNodeRLayers")
+            render_layers.name = "NOVA_Fade_Render"
+            render_layers.location = (0, 100)
+            black = tree.nodes.new("CompositorNodeRGB")
+            black.name = "NOVA_Fade_Black"
+            black.outputs[0].default_value = (0.0, 0.0, 0.0, 1.0)
+            black.location = (0, -120)
+            mix = tree.nodes.new("CompositorNodeMixRGB")
+            mix.name = "NOVA_Fade_Mix"
+            mix.blend_type = "MIX"
+            mix.inputs[0].default_value = 1.0
+            mix.location = (240, 80)
+            composite = tree.nodes.new("CompositorNodeComposite")
+            composite.location = (480, 80)
+            tree.links.new(black.outputs[0], mix.inputs[1])
+            tree.links.new(render_layers.outputs["Image"], mix.inputs[2])
+            tree.links.new(mix.outputs[0], composite.inputs["Image"])
+        # Factor 0 = black; factor 1 = fully rendered image.
+        mix.inputs[0].default_value = 0.0
+        mix.inputs[0].keyframe_insert("default_value", frame=scene_start)
+        mix.inputs[0].default_value = 1.0
+        mix.inputs[0].keyframe_insert("default_value", frame=finish)
     else:
         print("[NOVA_TRANSITION_UNSUPPORTED]", kind)
 
