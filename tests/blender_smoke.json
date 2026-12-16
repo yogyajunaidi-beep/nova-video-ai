@@ -25,15 +25,19 @@
               "gaya": "berjalan",
               "ke_x": -60,
               "ekspresi": "senang",
-              "ke_y": 35
+              "ke_y": 35,
+              "lihat": "kanan"
             },
             {
               "kata": "bertemu",
               "durasi": 0.4,
               "pose": "melambai",
-              "ekspresi": "gembira"
+              "ekspresi": "gembira",
+              "bicara": true
             }
-          ]
+          ],
+          "masuk": "kiri",
+          "keluar": "kanan"
         },
         {
           "id": "tokoh_b",
