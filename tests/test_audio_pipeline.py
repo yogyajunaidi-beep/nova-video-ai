@@ -168,7 +168,7 @@ def test_indonesian_dialogue_estimates_vowel_mouth_shapes():
 
 def test_empty_or_consonant_only_dialogue_has_no_vowel_cues():
     assert estimate_mouth_cues("") == []
-    assert estimate_mouth_cues("hmmm") == []
+    assert all(cue["shape"] == "CLOSED" for cue in estimate_mouth_cues("hmmm"))
 
 
 def test_bilabial_consonants_add_closed_mouth_cues():
