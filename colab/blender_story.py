@@ -196,6 +196,12 @@ def make_story_props(scene_spec, idx, actor_rigs=None):
             bpy.ops.mesh.primitive_cube_add(size=1, location=(x,-.25,1.0+y))
             ob=bpy.context.object; ob.name="StoryProp_"+kind+"_"+str(idx)+"_"+str(j)
             ob.dimensions=(scale*1.4,scale*.35,scale*1.8); ob.data.materials.append(mat)
+        # Source layer ordering: foreground props sit closer to the camera.
+        layer = str(item.get("lapis", "belakang") or "belakang").lower()
+        if layer in ("depan", "foreground", "atas"):
+            ob.location.y -= 0.42
+        elif layer in ("belakang", "background"):
+            ob.location.y += 0.18
         # Source-format ikut attaches the prop to the named actor's head bone.
         follow_id = item.get("ikut")
         if follow_id and isinstance(actor_rigs, dict):
@@ -353,6 +359,8 @@ def make_actor_accessories(actor, rig, scene_start, scene_end, idx):
         bag.data.materials.append(material("NOVA_BackpackMat_"+str(idx),(.12,.28,.68)))
         bag.parent = rig
         bag.matrix_parent_inverse = rig.matrix_world.inverted()
+        bag.parent_type = "BONE"
+        bag.parent_bone = "spine"
         made.append(bag)
     carried = actor.get("bawa")
     if isinstance(carried, str) and carried.strip():
@@ -365,6 +373,8 @@ def make_actor_accessories(actor, rig, scene_start, scene_end, idx):
         prop.data.materials.append(material("NOVA_CarryMat_"+str(idx),(.92,.62,.12)))
         prop.parent = rig
         prop.matrix_parent_inverse = rig.matrix_world.inverted()
+        prop.parent_type = "BONE"
+        prop.parent_bone = "arm.R"
         made.append(prop)
     for ob in made:
         ob.hide_render = True
