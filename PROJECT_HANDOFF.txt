@@ -139,3 +139,11 @@ Tujuan: catatan pemulihan konteks agar pekerjaan dapat dilanjutkan di obrolan ba
 - Tujuan: integration-smoke tidak hanya merender transisi dan gerakan kamera secara terpisah; kini ia menguji keduanya pada satu shot sehingga penjadwalan serial yang baru benar-benar dieksekusi.
 - Validasi untuk commit fixture belum selesai pada saat catatan dibuat. Tunggu Actions syntax + integration-smoke; jangan klaim interaksi telah lolos sebelum hasil success.
 - Perubahan hanya pada fixture uji, bukan perilaku renderer produksi.
+
+
+17. Facial emotion profiles separated from body animation
+- Commits: 36a4aa339e0f8f7e8d4044ff76666b83fc82573e (profile extraction), 1d0f93ac7e0eba93ea120cd528fd80d9417dd81a (renderer integration), a5116184da2dbe108e607b62dbf11ba9e60079bf (tests).
+- Extracted emotion_facial_profile() into colab/emotion_aliases.py. It provides deterministic head, eyebrow, and mouth parameters for canonical emotions.
+- Renderer now applies facial profile without rewriting arm pose channels, avoiding direct interference with locomotion/action arm keyframes.
+- Added tests for core facial profile coverage, distinctness, aliases, and neutral fallback.
+- CI validation is pending; do not claim runtime success until the full Blender integration workflow completes.
