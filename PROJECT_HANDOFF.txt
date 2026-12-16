@@ -81,3 +81,13 @@ Tujuan: catatan pemulihan konteks agar pekerjaan dapat dilanjutkan di obrolan ba
 - Periksa Actions setelah commit 97980f3 berjalan. Jika integration-smoke masih gagal, baca log langkah yang gagal sebelum mengubah kode produksi.
 - Catatan teknis: perubahan locomotion pada a3c9d273 lolos syntax dan unit tests, tetapi belum memperoleh validasi render end-to-end karena kegagalan apt feed eksternal.
 - Langkah berikutnya setelah CI stabil: audit transisi kamera dan interpolasi keyframe; hindari klaim visual sebelum MP4 hasil render benar-benar diperiksa.
+
+
+11. HASIL CI TERBARU — 2026-12-16 04:01:35 UTC
+- Run 49714679886 untuk commit workflow 97980f3786efc06c3c31b9df429a3f010cb0697a: completed/success.
+- Job syntax: success; compile, unit tests, dan validasi JSON lulus.
+- Job integration-smoke: success; instalasi Blender/FFmpeg/eSpeak dan langkah render lengkap selesai, termasuk pemeriksaan MP4 memiliki stream video, audio, dan subtitle.
+- Ini membuktikan smoke-render end-to-end pada runner GitHub berhasil. Belum berarti kualitas visual telah ditinjau manual.
+- URL: https://github.com/yogyajunaidi-beep/nova-video-ai/actions/runs/49714679886
+- Perbaikan workflow untuk menghapus feed APT Microsoft opsional yang mengembalikan 403 terbukti menyelesaikan hambatan instalasi.
+- Berikutnya: lanjut audit transisi kamera. Implementasi transisi 'fade' saat ini hanya pull-in kamera, bukan fade visual; rencanakan compositor/overlay yang kompatibel Workbench dan validasi melalui smoke-render yang sudah ada.
