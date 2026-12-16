@@ -1,59 +1,97 @@
-name: Validate NOVA source
+name: NOVA Full Regression Test
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - "PROJECT_HANDOFF.txt"
   pull_request:
     branches: [main]
 jobs:
-  syntax:
+  full-regression:
+    name: Full pipeline regression (API + unit + Blender + audio + video)
     runs-on: ubuntu-latest
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Install test dependency
-        run: python -m pip install pytest
-      - name: Compile Blender renderer source
-        run: |
-          python -m py_compile colab/blender_story.py colab/emotion_aliases.py colab/audio_pipeline.py colab/lip_sync.py colab/phoneme_alignment.py colab/render_nova.py
-      - name: Run unit tests
-        run: python -m pytest -q tests/test_emotion_aliases.py tests/test_audio_pipeline.py tests/test_phoneme_alignment.py
-      - name: Validate sample project JSON
-        run: |
-          python -m json.tool colab/sample_project.json > /dev/null
-          python -m json.tool tests/blender_smoke.json > /dev/null
-  integration-smoke:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Disable flaky optional Microsoft apt feed
+      - name: Install complete test and rendering stack
         run: |
           if [ -d /etc/apt/sources.list.d ]; then
             sudo find /etc/apt/sources.list.d -type f -exec grep -l 'packages.microsoft.com' {} + | xargs -r sudo rm -f
           fi
-      - name: Install complete CPU rendering stack
-        run: |
           sudo apt-get update
           sudo apt-get install -y blender ffmpeg espeak-ng libegl1 libgl1 libxrender1 libxext6
-      - name: Render complete video with speech and subtitles
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+      - name: Compile every application and renderer entry point
+        run: |
+          python -m py_compile backend/main.py colab/app.py colab/cpu_app.py colab/run_nova.py colab/render_nova.py colab/blender_story.py colab/emotion_aliases.py colab/audio_pipeline.py colab/lip_sync.py colab/phoneme_alignment.py
+      - name: Run all API and engine unit tests
+        run: python -m pytest -q tests
+      - name: Validate all project fixtures
+        run: |
+          python -m json.tool colab/sample_project.json > /dev/null
+          python -m json.tool tests/blender_smoke.json > /dev/null
+      - name: Render full end-to-end video with speech, phonemes and subtitles
         run: |
           python colab/render_nova.py --project tests/blender_smoke.json --out /tmp/nova-integration
           test -s /tmp/nova-integration/NOVA_Smoke_Test_FINAL.mp4
+          test -s /tmp/nova-integration/NOVA_Voice.wav
+          test -s /tmp/nova-integration/NOVA_Subtitles.srt
           ffprobe -v error -show_entries stream=codec_type -of csv=p=0 /tmp/nova-integration/NOVA_Smoke_Test_FINAL.mp4 > /tmp/nova-streams.txt
           grep -q '^video$' /tmp/nova-streams.txt
           grep -q '^audio$' /tmp/nova-streams.txt
           grep -q '^subtitle$' /tmp/nova-streams.txt
-          python -c "from colab.phoneme_alignment import estimate_espeak_mouth_cues; cues=estimate_espeak_mouth_cues('Mama pergi ke pantai.', voice='id', rate=155, pitch=48, duration_seconds=2.0); assert cues and any(c['shape'] in {'A','I','O','U'} for c in cues), cues; print('NOVA_PHONEME_EVENTS_OK', len(cues))"
-      - name: Prepare visual lip-sync review frames
+          python - <<'PY'
+          import json, subprocess, wave
+          from pathlib import Path
+          mp4 = "/tmp/nova-integration/NOVA_Smoke_Test_FINAL.mp4"
+          probe = json.loads(subprocess.check_output(["ffprobe", "-v", "error", "-show_streams", "-show_format", "-of", "json", mp4]))
+          streams = {s["codec_type"]: s for s in probe["streams"]}
+          assert {"video", "audio", "subtitle"} <= set(streams), streams.keys()
+          assert streams["video"]["codec_name"] == "h264", streams["video"]
+          assert streams["audio"]["codec_name"] == "aac", streams["audio"]
+          assert streams["subtitle"]["codec_name"] == "mov_text", streams["subtitle"]
+          assert int(streams["video"]["width"]) == 640 and int(streams["video"]["height"]) == 360, streams["video"]
+          video_duration = float(streams["video"]["duration"])
+          audio_duration = float(streams["audio"]["duration"])
+          assert abs(video_duration - audio_duration) <= 0.5, (video_duration, audio_duration)
+          with wave.open("/tmp/nova-integration/NOVA_Voice.wav", "rb") as wav:
+              wav_duration = wav.getnframes() / wav.getframerate()
+          assert wav_duration > 0 and abs(wav_duration - audio_duration) <= 0.75, (wav_duration, audio_duration)
+          srt = Path("/tmp/nova-integration/NOVA_Subtitles.srt").read_text(encoding="utf-8")
+          assert "Halo! Apa kabar?" in srt and "Aku baik!" in srt, srt
+          print("NOVA_MEDIA_VALIDATION_OK", round(video_duration, 3), round(audio_duration, 3), round(wav_duration, 3))
+          PY
+          python - <<'PY'
+          from colab.phoneme_alignment import estimate_espeak_mouth_cues
+          cues = estimate_espeak_mouth_cues("Mama pergi ke pantai.", voice="id", rate=155, pitch=48, duration_seconds=2.0)
+          assert cues and any(c["shape"] in {"A", "I", "O", "U"} for c in cues), cues
+          assert any(c["shape"] == "CLOSED" for c in cues), cues
+          print("NOVA_PHONEME_EVENTS_OK", len(cues))
+          PY
+      - name: Inspect sampled render frames for blank output
         run: |
           mkdir -p /tmp/nova-review-frames
-          ffmpeg -hide_banner -loglevel error -i /tmp/nova-integration/NOVA_Smoke_Test_FINAL.mp4 -vf "fps=1/2,scale=640:-1" /tmp/nova-review-frames/frame-%03d.jpg
-          test -s /tmp/nova-review-frames/frame-001.jpg
-      - name: Upload render review artifacts
+          ffmpeg -hide_banner -loglevel error -i /tmp/nova-integration/NOVA_Smoke_Test_FINAL.mp4 -vf "fps=1,scale=640:-1" /tmp/nova-review-frames/frame-%03d.jpg
+          python - <<'PY'
+          from pathlib import Path
+          from PIL import Image, ImageStat
+          frames = sorted(Path("/tmp/nova-review-frames").glob("frame-*.jpg"))
+          assert len(frames) >= 4, [str(p) for p in frames]
+          for frame in frames:
+              image = Image.open(frame).convert("RGB")
+              assert image.size == (640, 360), (frame, image.size)
+              deviation = sum(ImageStat.Stat(image).stddev) / 3
+              assert deviation > 4.0, (frame, deviation)
+          print("NOVA_VISUAL_FRAME_CHECK_OK", len(frames))
+          PY
+      - name: Upload complete regression evidence
         uses: actions/upload-artifact@v4
         with:
-          name: nova-lipsync-review
+          name: nova-full-regression-review
           path: |
             /tmp/nova-integration/NOVA_Smoke_Test_FINAL.mp4
             /tmp/nova-integration/NOVA_Voice.wav
