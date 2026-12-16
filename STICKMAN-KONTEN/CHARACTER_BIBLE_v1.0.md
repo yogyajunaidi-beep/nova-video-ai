@@ -231,3 +231,7 @@ Let **H = head height**, excluding the two hair tufts. Approximate baseline:
 
 ## 15. Gate decision and handoff
 Current status: **PASS — visual design baseline locked; production readiness remains HOLD**. The model sheet and normalized proportion ranges may now be used as the canonical design baseline for subsequent character assets. This does not authorize video production. Next steps are to create expression/gesture sheets and run controlled AI consistency tests, while resolving remaining audit blockers (production brief, toolchain, budget and licensing).
+
+
+## Expression Sheet handoff — 16 December 2026
+A 12-expression concept sheet has been generated. See `EXPRESSION_SHEET_v1.0.md` for expression breakdown and QA. It is a draft only; colored blush/tongue details are optional exploratory accents, not approved permanent design features.
