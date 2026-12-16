@@ -197,6 +197,52 @@ def make_story_props(scene_spec, idx):
             ob=bpy.context.object; ob.name="StoryProp_"+kind+"_"+str(idx)+"_"+str(j)
             ob.dimensions=(scale*1.4,scale*.35,scale*1.8); ob.data.materials.append(mat)
 
+def make_speech_balloons(scene_spec, actors, scene_start, scene_end, fps, idx):
+    """Render simple readable dialogue balloons using source balon[] entries."""
+    balloons = scene_spec.get("balon", [])
+    if not isinstance(balloons, list):
+        return
+    shot_duration = max(0.0, (scene_end - scene_start) / float(fps))
+    for j, item in enumerate(balloons):
+        if not isinstance(item, dict) or not str(item.get("teks", "")).strip():
+            continue
+        speaker = str(item.get("oleh", ""))
+        actor = actors.get(speaker)
+        rig = actor.get("rig") if actor else None
+        x = float(rig.location.x) if rig else 0.0
+        z = float(rig.location.z) if rig else 0.0
+        phrase = str(item.get("kata", "") or "")
+        at = keyword_time_seconds(scene_spec.get("narasi", ""), phrase, shot_duration) if phrase else 0.0
+        if at is None:
+            at = 0.0
+        begin = min(scene_end, scene_start + int(round(at * fps)))
+        until = item.get("sampai")
+        finish = min(scene_end, scene_start + int(round(float(until) * fps))) if until is not None else min(scene_end, begin + 3 * fps)
+        if finish <= begin:
+            continue
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=12, location=(x, -0.65, z + 3.0))
+        bubble = bpy.context.object
+        bubble.name = "NOVA_Balloon_"+str(idx)+"_"+str(j)
+        bubble.scale = (1.55, .10, .62)
+        bubble.data.materials.append(material("NOVA_BalloonWhite_"+str(idx)+"_"+str(j), (1.0,.98,.88)))
+        bpy.ops.object.text_add(location=(x-1.25, -0.82, z+2.88), rotation=(math.pi/2,0,0))
+        label = bpy.context.object
+        label.name = "NOVA_BalloonText_"+str(idx)+"_"+str(j)
+        label.data.body = str(item.get("teks", ""))[:100]
+        label.data.size = max(.12, min(.32, float(item.get("ukuran", 28))/120.0))
+        label.data.align_x = "CENTER"
+        label.data.materials.append(material("NOVA_BalloonInk_"+str(idx)+"_"+str(j), (.025,.025,.035)))
+        for ob in (bubble, label):
+            ob.hide_render = True
+            ob.keyframe_insert("hide_render", frame=1)
+            ob.hide_render = False
+            ob.keyframe_insert("hide_render", frame=begin)
+            ob.hide_render = False
+            ob.keyframe_insert("hide_render", frame=finish)
+            ob.hide_render = True
+            ob.keyframe_insert("hide_render", frame=finish+1)
+
+
 def animate_actor(rig, action, start, end, fps, expression='netral'):
     pb=rig.pose.bones
     channels=('spine','arm.L','arm.R','leg.L','leg.R','head')
@@ -575,6 +621,7 @@ def main():
             txt.hide_render=False; txt.keyframe_insert("hide_render",frame=start)
             txt.hide_render=False; txt.keyframe_insert("hide_render",frame=end)
             txt.hide_render=True; txt.keyframe_insert("hide_render",frame=end+1)
+        make_speech_balloons(sc, actors, start, end, fps, i)
         cursor += duration
     total_frames=max(1,int(math.ceil(cursor*fps)))
     scene.frame_start=1; scene.frame_end=total_frames
