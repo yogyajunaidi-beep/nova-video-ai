@@ -346,6 +346,7 @@ def animate_actor_sequence(rig, actor, scene_spec, scene_start, scene_end, fps):
     current_pose = actor.get("pose", base_pose)
     current_expression = base_expression
     current_x = float(actor.get("x", 0)) / 300.0
+    current_z = float(actor.get("y", 0)) / 300.0
     events_with_frames = []
     for at, order, item, duration in scheduled:
         frame = min(scene_end, scene_start + int(round(at * fps)))
@@ -359,7 +360,7 @@ def animate_actor_sequence(rig, actor, scene_spec, scene_start, scene_end, fps):
         segment_end = max(frame + 1, next_frame)
         current_pose = item.get("pose", item.get("gaya", current_pose))
         movement_style = str(item.get("gaya", "")).lower()
-        if "ke_x" in item:
+        if "ke_x" in item or "ke_y" in item:
             if movement_style in ("jalan", "berjalan"):
                 current_pose = "berjalan"
             elif movement_style in ("lari", "berlari"):
@@ -369,17 +370,26 @@ def animate_actor_sequence(rig, actor, scene_spec, scene_start, scene_end, fps):
             elif movement_style in ("geser", "slide"):
                 current_pose = "diam"
             move_end = min(scene_end, frame + max(1, int(round((duration or 0.8) * fps))))
-            target_x = float(item.get("ke_x", 0)) / 300.0
-            rig.location=(current_x,0,0)
+            target_x = float(item.get("ke_x", current_x * 300.0)) / 300.0
+            target_z = float(item.get("ke_y", current_z * 300.0)) / 300.0
+            rig.location=(current_x,0,current_z)
             rig.keyframe_insert("location", frame=frame)
-            rig.location=(target_x,0,0)
+            rig.location=(target_x,0,target_z)
             rig.keyframe_insert("location", frame=move_end)
-            current_x = target_x
+            current_x, current_z = target_x, target_z
         if "ekspresi" in item:
             current_expression = item["ekspresi"]
         elif "emosi" in item:
             current_expression = item["emosi"]
         animate_actor(rig, current_pose, frame, segment_end, fps, current_expression)
+    # Smooth pose and translation changes with Blender's auto-Bezier handles.
+    action = rig.animation_data.action if rig.animation_data else None
+    if action:
+        for curve in action.fcurves:
+            for key in curve.keyframe_points:
+                key.interpolation = "BEZIER"
+                key.handle_left_type = "AUTO"
+                key.handle_right_type = "AUTO"
     if not events_with_frames:
         animate_actor(rig, current_pose, scene_start, scene_end, fps, current_expression)
 
