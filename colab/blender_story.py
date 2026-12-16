@@ -243,6 +243,43 @@ def make_speech_balloons(scene_spec, actors, scene_start, scene_end, fps, idx):
             ob.keyframe_insert("hide_render", frame=finish+1)
 
 
+def make_actor_accessories(actor, rig, scene_start, scene_end, idx):
+    """Create simple stickman backpack and handheld prop from ZIP actor fields."""
+    made = []
+    if actor.get("ransel"):
+        bpy.ops.mesh.primitive_cube_add(size=1, location=rig.location)
+        bag = bpy.context.object
+        bag.name = "NOVA_Backpack_"+str(idx)+"_"+str(actor.get("id","actor"))
+        bag.dimensions = (.52,.24,.62)
+        bag.location = rig.location + Vector((-.02,.23,1.18))
+        bag.data.materials.append(material("NOVA_BackpackMat_"+str(idx),(.12,.28,.68)))
+        bag.parent = rig
+        bag.matrix_parent_inverse = rig.matrix_world.inverted()
+        made.append(bag)
+    carried = actor.get("bawa")
+    if isinstance(carried, str) and carried.strip():
+        name = carried.strip().lower()
+        bpy.ops.mesh.primitive_cube_add(size=1, location=rig.location)
+        prop = bpy.context.object
+        prop.name = "NOVA_Carry_"+name+"_"+str(idx)
+        prop.dimensions = (.22,.16,.34) if name in ("hp","pensil","stik") else (.32,.20,.32)
+        prop.location = rig.location + Vector((.62,-.12,1.15))
+        prop.data.materials.append(material("NOVA_CarryMat_"+str(idx),(.92,.62,.12)))
+        prop.parent = rig
+        prop.matrix_parent_inverse = rig.matrix_world.inverted()
+        made.append(prop)
+    for ob in made:
+        ob.hide_render = True
+        ob.keyframe_insert("hide_render", frame=1)
+        ob.hide_render = False
+        ob.keyframe_insert("hide_render", frame=scene_start)
+        ob.hide_render = False
+        ob.keyframe_insert("hide_render", frame=scene_end)
+        ob.hide_render = True
+        ob.keyframe_insert("hide_render", frame=scene_end+1)
+    return made
+
+
 def animate_actor(rig, action, start, end, fps, expression='netral'):
     pb=rig.pose.bones
     channels=('spine','arm.L','arm.R','leg.L','leg.R','head')
@@ -592,6 +629,7 @@ def main():
                 rig.keyframe_insert("scale",frame=enter_end)
 
             animate_actor_sequence(rig,actor,sc,start,end,fps)
+            make_actor_accessories(actor, rig, start, end, i)
 
             # Source ZIP actor exit: move the rig out of frame after its exit time.
             exit_spec=actor.get("keluar")
