@@ -893,6 +893,10 @@ def animate_camera_motion(cam, scene_spec, scene_start, scene_end, fps, base_tar
     base_rotation = cam.rotation_euler.copy()
     base_lens = float(cam.data.lens)
     shot_frames = max(1, scene_end - scene_start)
+    # Camera motion events share one animated camera. Overlapping intervals
+    # would otherwise overwrite each other's location/rotation/lens keyframes.
+    # Keep the first declared event and report later conflicts explicitly.
+    scheduled_ranges = []
     for index, motion in enumerate(motions):
         if not isinstance(motion, dict):
             continue
@@ -903,6 +907,14 @@ def animate_camera_motion(cam, scene_spec, scene_start, scene_end, fps, base_tar
         finish = min(scene_end, start + max(1, int(round(duration * fps))))
         if finish <= start:
             continue
+        conflict = next((entry for entry in scheduled_ranges
+                         if start <= entry["finish"] and finish >= entry["start"]), None)
+        if conflict is not None:
+            print("[NOVA_CAMERA_MOTION_OVERLAP] skipping event", index,
+                  "overlaps event", conflict["index"],
+                  "frames", start, "-", finish)
+            continue
+        scheduled_ranges.append({"index": index, "start": start, "finish": finish})
         direction = str(motion.get("arah", "kanan")).lower()
         distance = float(motion.get("jarak", 120) or 120) / 300.0
         cam.location = base_location
