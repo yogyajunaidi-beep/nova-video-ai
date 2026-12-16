@@ -180,3 +180,16 @@ Tujuan: catatan pemulihan konteks agar pekerjaan dapat dilanjutkan di obrolan ba
 - Log menunjukkan regex awal menggabungkan rangkaian vokal "ia" pada kata "dunia" menjadi satu nucleus, padahal untuk estimasi suku kata Indonesia bentuk ini perlu dipisah menjadi /i/ + /a/. Ini kegagalan asumsi estimator/test, bukan kegagalan renderer.
 - Koreksi commit 7f04cc3a8efda3518e132e65e7ec715502b309d1: estimator kini mengelompokkan diftong umum "ai", "au", "oi" dan memisahkan vokal lain satu per satu, sehingga "Halo dunia!" menghasilkan cue A, O, U, I, A.
 - CI untuk commit koreksi dan integrasi penuh masih menunggu. Periksa run terbaru sebelum menyimpulkan. Catatan tetap menyebut estimator ini heuristik grafem sederhana; bukan pemodelan fonetik lengkap.
+
+
+21. VALIDASI LIP-SYNC BERBASIS TEKS DAN PEMBARUAN CI — 2026-12-16 04:18 UTC
+- Koreksi estimator vokal pada commit 7f04cc3a8efda3518e132e65e7ec715502b309d1 lolos syntax/unit tests; run 49716933584 menyelesaikan render integrasi dengan langkah render sukses.
+  URL: https://github.com/yogyajunaidi-beep/nova-video-ai/actions/runs/49716933584
+- Run 49716951848 untuk commit handoff 5321545011dfcfa5392c162f1af70d8a7d5777ca completed/success. Kedua job syntax dan integration-smoke sukses; render video lengkap dengan speech/subtitle serta pemeriksaan stream video/audio/subtitle selesai.
+  URL: https://github.com/yogyajunaidi-beep/nova-video-ai/actions/runs/49716951848
+- Run 49716896236 untuk handoff antara 2d3f2c7 gagal hanya pada unit test yang masih menggunakan estimator regex sebelum koreksi; job integration-smoke sukses. Jangan jadikan run lama tersebut status akhir setelah koreksi.
+- Run 49716868351 untuk commit tes awal e345b195 gagal pada assertion urutan vokal karena regex awal menggabungkan "ia" pada "dunia". Koreksi regex telah dikirim dan tervalidasi oleh run 49716933584.
+- Perubahan CI terbaru commit 7320cbee13970d8c332732e7d934fa3d5116c296 menambahkan colab/lip_sync.py ke perintah py_compile eksplisit, sehingga modul baru diperiksa langsung oleh job syntax, selain impor/runtime saat integration-smoke.
+- Periksa run commit 7320cbee dan run handoff sesudahnya sebelum menandai perubahan workflow/dokumentasi selesai.
+- Batasan tetap: lip-sync berbasis estimasi kelompok vokal teks, bukan audio-to-phoneme; tidak mengestimasi penutupan bibir konsonan, tekanan suku kata, durasi fonem, atau coarticulation. CI membuktikan pipeline render/stream valid, bukan kualitas visual mulut telah ditinjau manusia.
+- Berikutnya: pastikan CI workflow baru hijau. Setelah itu, tingkatkan artikulasi konsonan secara terarah jika struktur rig/mulut mendukung; jangan mengklaim sinkronisasi fonetik akurat.
