@@ -171,7 +171,7 @@ def make_stage(kind, time_of_day, idx):
             bpy.ops.mesh.primitive_cube_add(size=1, location=(x,2,2))
             ob=bpy.context.object; ob.name="Building_"+str(idx); ob.dimensions=(2,2,4); ob.data.materials.append(building)
 
-def make_story_props(scene_spec, idx):
+def make_story_props(scene_spec, idx, actor_rigs=None):
     """Create simple 3D props from source-format benda[] entries."""
     props = scene_spec.get("benda", [])
     if not isinstance(props, list):
@@ -196,6 +196,19 @@ def make_story_props(scene_spec, idx):
             bpy.ops.mesh.primitive_cube_add(size=1, location=(x,-.25,1.0+y))
             ob=bpy.context.object; ob.name="StoryProp_"+kind+"_"+str(idx)+"_"+str(j)
             ob.dimensions=(scale*1.4,scale*.35,scale*1.8); ob.data.materials.append(mat)
+        # Source-format ikut attaches the prop to the named actor's head bone.
+        follow_id = item.get("ikut")
+        if follow_id and isinstance(actor_rigs, dict):
+            entry = actor_rigs.get(str(follow_id))
+            rig = entry.get("rig") if isinstance(entry, dict) else None
+            if rig is not None:
+                world_matrix = ob.matrix_world.copy()
+                ob.parent = rig
+                ob.parent_type = "BONE"
+                ob.parent_bone = "head"
+                ob.matrix_world = world_matrix
+            else:
+                print("[NOVA_PROP_FOLLOW_ACTOR_NOT_FOUND]", str(follow_id), ob.name)
 
 
 def animate_story_props(scene_spec, scene_start, scene_end, fps, idx):
@@ -792,7 +805,7 @@ def main():
         # Keep prior set objects but hide them outside their shot.
         before=set(scene.objects)
         make_stage(str(sc.get("latar","studio")).lower(),str(sc.get("waktu","siang")).lower(),i)
-        make_story_props(sc,i)
+        make_story_props(sc,i,actors)
         created=[o for o in scene.objects if o not in before]
         for ob in created:
             ob.hide_render=True; ob.keyframe_insert("hide_render",frame=1)
