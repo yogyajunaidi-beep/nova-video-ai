@@ -512,12 +512,21 @@ def animate_actor(rig, action, start, end, fps, expression='netral'):
         pb['spine'].rotation_euler[1]=torso
         pb['spine'].keyframe_insert('rotation_euler',frame=start)
         pb['spine'].keyframe_insert('rotation_euler',frame=end)
-    emotion=str(expression or 'netral').lower()
+    raw_emotion=str(expression or 'netral').strip().lower().replace(' ','_')
+    emotion_aliases={
+        'bahagia':'senang', 'ceria':'gembira', 'riang':'gembira',
+        'kecewa':'sedih', 'murung':'sedih', 'patah_hati':'sedih',
+        'kesal':'marah', 'geram':'marah', 'jengkel':'marah',
+        'cemas':'takut', 'panik':'takut', 'khawatir':'takut', 'gugup':'takut',
+        'heran':'terkejut', 'kaget':'terkejut', 'tercengang':'terkejut',
+        'ragu':'bingung', 'bingung':'bingung', 'netral':'netral'
+    }
+    emotion=emotion_aliases.get(raw_emotion,raw_emotion)
     emotion_pose={
         'senang': (0.12,-0.10,-0.08), 'gembira': (0.12,-0.10,-0.08),
         'sedih': (-0.22,0.12,0.04), 'marah': (0.04,0.0,0.18),
         'takut': (-0.16,-0.08,-0.12), 'terkejut': (0.18,0.0,0.0),
-        'kaget': (0.18,0.0,0.0), 'bingung': (0.0,0.0,0.22), 'netral': (0,0,0)
+        'bingung': (0.0,0.0,0.22), 'netral': (0,0,0)
     }
     head=pb['head']
     head.rotation_euler=emotion_pose.get(emotion,(0,0,0))
@@ -525,7 +534,7 @@ def animate_actor(rig, action, start, end, fps, expression='netral'):
         'senang': (0.035,0.035), 'gembira': (0.035,0.035),
         'sedih': (-0.035,-0.035), 'marah': (-0.025,-0.025),
         'takut': (0.055,0.055), 'terkejut': (0.075,0.075),
-        'kaget': (0.075,0.075), 'bingung': (0.055,-0.025),
+        'bingung': (0.055,-0.025),
         'netral': (0.0,0.0)
     }
     brows=[ob for ob in rig.children if ob.name.startswith('Brow_')]
@@ -545,7 +554,7 @@ def animate_actor(rig, action, start, end, fps, expression='netral'):
         elif emotion=='sedih':
             mouth.scale=(.09,.025,.018)
             mouth.rotation_euler[1]=math.pi
-        elif emotion in ('terkejut','kaget','takut'): mouth.scale=(.055,.025,.075)
+        elif emotion in ('terkejut','takut'): mouth.scale=(.055,.025,.075)
         elif emotion=='marah': mouth.scale=(.12,.025,.022)
         for prop in ('scale','rotation_euler'):
             mouth.keyframe_insert(prop,frame=start)
