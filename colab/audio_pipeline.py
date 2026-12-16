@@ -99,8 +99,12 @@ def build_audio(project_path, output_dir, voice="id", rate=155, gap=0.25):
         raise RuntimeError("NOVA audio membutuhkan ffmpeg.")
     with open(project_path, encoding="utf-8") as stream:
         project = json.load(stream)
-    # Enforce the same 60-second project ceiling for voiced and silent stories.
-    project_duration = silent_project_duration(project)
+    scenes = project.get("adegan", [])
+    base_durations = [float(sc.get("durasi", sc.get("dur", 0)) or 0) for sc in scenes]
+    if any(d <= 0 for d in base_durations):
+        raise ValueError("Durasi setiap adegan harus lebih dari 0.")
+    if sum(base_durations) > 60:
+        raise ValueError("Total durasi proyek melebihi batas NOVA 60 detik.")
     utterances = collect_utterances(project)
     captions = subtitles_enabled(project)
     output = Path(output_dir)
@@ -108,73 +112,99 @@ def build_audio(project_path, output_dir, voice="id", rate=155, gap=0.25):
     subtitle_path = output / "NOVA_Subtitles.srt"
     audio_path = output / "NOVA_Voice.wav"
 
-    if not utterances:
-        duration = silent_project_duration(project)
-        sample_rate = 22050
-        frames = int(round(duration * sample_rate))
-        with wave.open(str(audio_path), "wb") as silence:
+    engine = shutil.which("espeak-ng") if utterances else None
+    if utterances and not engine:
+        raise RuntimeError("NOVA membutuhkan espeak-ng untuk membuat narasi/dialog.")
+    subtitle_rows, concat_rows, dialogue_timeline = [], [], []
+    scene_durations = list(base_durations)
+    cursor = 0.0
+    sample_rate = 22050
+
+    def append_silence(temp_dir, index, seconds):
+        frames = int(round(max(0.0, seconds) * sample_rate))
+        path = temp_dir / f"silence_{index:04}.wav"
+        with wave.open(str(path), "wb") as silence:
             silence.setnchannels(1)
             silence.setsampwidth(2)
             silence.setframerate(sample_rate)
             silence.writeframes(b"\x00\x00" * frames)
-        subtitle_path.write_text("", encoding="utf-8")
-        return {"audio": str(audio_path), "subtitles": str(subtitle_path),
-                "duration_seconds": round(duration, 3), "segments": 0,
-                "silent": True, "subtitles_enabled": captions}
+        concat_rows.append(path)
 
-    engine = shutil.which("espeak-ng")
-    if not engine:
-        raise RuntimeError("NOVA membutuhkan espeak-ng untuk membuat narasi/dialog.")
-    subtitle_rows, concat_rows, dialogue_timeline = [], [], []
-    cursor = 0.0
     with tempfile.TemporaryDirectory(prefix="nova-audio-") as temp:
         temp_dir = Path(temp)
-        for index, utterance in enumerate(utterances, 1):
-            wav_path = temp_dir / f"line_{index:04}.wav"
-            if utterance["voice"] == "narrator":
-                pitch, speed = 48, rate
-            else:
-                actor_number = int(utterance["voice"].rsplit("_", 1)[1])
-                pitch = max(28, min(72, 42 + actor_number * 9))
-                speed = max(125, min(185, rate + (actor_number % 3 - 1) * 8))
-            subprocess.run([engine, "-v", voice, "-s", str(speed), "-p", str(pitch),
-                            "-w", str(wav_path), utterance["text"]],
+        grouped = {i: [] for i in range(len(scenes))}
+        for utterance in utterances:
+            grouped.setdefault(int(utterance.get("scene_index", 0)), []).append(utterance)
+
+        line_index = 0
+        for scene_index, scene in enumerate(scenes):
+            scene_start = cursor
+            scene_speech_end = scene_start
+            rows = grouped.get(scene_index, [])
+            for utterance in rows:
+                line_index += 1
+                wav_path = temp_dir / f"line_{line_index:04}.wav"
+                if utterance["voice"] == "narrator":
+                    pitch, speed = 48, rate
+                else:
+                    actor_number = int(utterance["voice"].rsplit("_", 1)[1])
+                    pitch = max(28, min(72, 42 + actor_number * 9))
+                    speed = max(125, min(185, rate + (actor_number % 3 - 1) * 8))
+                subprocess.run([engine, "-v", voice, "-s", str(speed), "-p", str(pitch),
+                                "-w", str(wav_path), utterance["text"]],
+                               check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+                duration = wav_duration(wav_path)
+                if duration <= 0:
+                    raise RuntimeError(f"Audio kosong pada baris {line_index}.")
+                start = scene_speech_end
+                end = start + duration
+                timeline_item = {key: utterance[key] for key in
+                                 ("scene_index", "kind", "balloon_index") if key in utterance}
+                timeline_item.update({"start": round(start, 3), "end": round(end, 3),
+                                      "speaker": utterance["speaker"]})
+                dialogue_timeline.append(timeline_item)
+                if captions:
+                    subtitle_rows.append(
+                        f"{line_index}\n{srt_timestamp(start)} --> {srt_timestamp(end)}\n"
+                        f"{utterance['speaker']}: {utterance['text']}\n")
+                if start > scene_speech_end:
+                    append_silence(temp_dir, line_index, start - scene_speech_end)
+                concat_rows.append(wav_path)
+                scene_speech_end = end
+                if gap > 0 and utterance is not rows[-1]:
+                    append_silence(temp_dir, line_index + 5000, gap)
+                    scene_speech_end += gap
+
+            elapsed = scene_speech_end - scene_start
+            scene_durations[scene_index] = max(base_durations[scene_index], elapsed)
+            padding = scene_durations[scene_index] - elapsed
+            if padding > 0:
+                append_silence(temp_dir, scene_index + 9000, padding)
+            cursor = scene_start + scene_durations[scene_index]
+
+        if cursor > 60.0:
+            raise ValueError("Durasi audio/adegan setelah sinkronisasi melebihi batas NOVA 60 detik.")
+        if concat_rows:
+            concat_file = temp_dir / "concat.txt"
+            concat_file.write_text("".join(f"file '{p.as_posix()}'\n" for p in concat_rows),
+                                   encoding="utf-8")
+            subprocess.run([ffmpeg, "-y", "-f", "concat", "-safe", "0", "-i",
+                            str(concat_file), "-c:a", "pcm_s16le", str(audio_path)],
                            check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-            duration = wav_duration(wav_path)
-            if duration <= 0:
-                raise RuntimeError(f"Audio kosong pada baris {index}.")
-            start, end = cursor, cursor + duration
-            timeline_item = {key: utterance[key] for key in ("scene_index", "kind", "balloon_index") if key in utterance}
-            timeline_item.update({"start": round(start, 3), "end": round(end, 3), "speaker": utterance["speaker"]})
-            dialogue_timeline.append(timeline_item)
-            if captions:
-                subtitle_rows.append(
-                    f"{index}\n{srt_timestamp(start)} --> {srt_timestamp(end)}\n"
-                    f"{utterance['speaker']}: {utterance['text']}\n")
-            concat_rows.append(wav_path)
-            cursor = end
-            if index < len(utterances) and gap > 0:
-                silence_path = temp_dir / f"silence_{index:04}.wav"
-                with wave.open(str(wav_path), "rb") as source:
-                    params = source.getparams()
-                silence_frames = int(params.framerate * gap)
-                with wave.open(str(silence_path), "wb") as silence:
-                    silence.setparams(params._replace(nframes=0))
-                    silence.writeframes(b"\x00" * silence_frames * params.nchannels * params.sampwidth)
-                concat_rows.append(silence_path)
-                cursor += gap
-        concat_file = temp_dir / "concat.txt"
-        concat_file.write_text("".join(f"file '{p.as_posix()}'\n" for p in concat_rows),
-                               encoding="utf-8")
-        subprocess.run([ffmpeg, "-y", "-f", "concat", "-safe", "0", "-i",
-                        str(concat_file), "-c:a", "pcm_s16le", str(audio_path)],
-                       check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-    if cursor > 60.0:
-        raise ValueError("Durasi audio narasi/dialog melebihi batas NOVA 60 detik.")
+        else:
+            frames = int(round(cursor * sample_rate))
+            with wave.open(str(audio_path), "wb") as silence:
+                silence.setnchannels(1)
+                silence.setsampwidth(2)
+                silence.setframerate(sample_rate)
+                silence.writeframes(b"\x00\x00" * frames)
+
     subtitle_path.write_text("\n".join(subtitle_rows), encoding="utf-8")
     return {"audio": str(audio_path), "subtitles": str(subtitle_path),
             "duration_seconds": round(cursor, 3), "segments": len(utterances),
-            "silent": False, "subtitles_enabled": captions, "dialogue_timeline": dialogue_timeline}
+            "silent": not bool(utterances), "subtitles_enabled": captions,
+            "dialogue_timeline": dialogue_timeline,
+            "scene_durations": [round(d, 3) for d in scene_durations]}
 
 
 def main():
