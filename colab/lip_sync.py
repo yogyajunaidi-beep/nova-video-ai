@@ -12,11 +12,20 @@ def estimate_mouth_cues(text):
     cues = []
     for index, match in enumerate(nuclei):
         nucleus = match.group(0)
-        if "a" in nucleus:
+        if nucleus in ("ai", "au", "oi"):
+            first, second = {
+                "ai": ("A", "I"),
+                "au": ("A", "U"),
+                "oi": ("O", "I"),
+            }[nucleus]
+            cues.append({"at": index / len(nuclei), "shape": first})
+            cues.append({"at": (index + 0.5) / len(nuclei), "shape": second})
+            continue
+        if nucleus == "a":
             shape = "A"
-        elif "o" in nucleus:
+        elif nucleus == "o":
             shape = "O"
-        elif "u" in nucleus:
+        elif nucleus == "u":
             shape = "U"
         else:
             shape = "I"
