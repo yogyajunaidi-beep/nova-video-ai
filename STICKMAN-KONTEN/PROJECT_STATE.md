@@ -31,3 +31,9 @@ Last updated: 16 December 2026
 
 ## Next recommended task
 Create and approve **Hybrid 3D Comedy Visual Style Bible v1.0**, followed by Character Bible v1.0. No video production until audit blockers are resolved and required gates are passed.
+
+## New document added — 16 December 2026
+- `HYBRID_3D_COMEDY_VISUAL_STYLE_BIBLE_v1.0.md` created as a draft.
+- Hybrid 3D Comedy direction remains approved and permanent; detailed technical parameters are draft pending explicit user sign-off.
+- Next: user reviews Style Bible; then Character Bible/model sheet and controlled consistency tests.
+- Production remains HOLD; no video production started.
