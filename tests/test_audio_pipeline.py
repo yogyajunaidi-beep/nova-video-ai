@@ -175,7 +175,12 @@ def test_indonesian_diphthongs_transition_between_mouth_shapes():
     assert vowel_shapes("pulau") == ["U", "A", "U"]
     assert vowel_shapes("amboi") == ["A", "O", "I"]
 
-def test_cue_timing_tracks_character_positions_and_word_gaps():\n    cues = estimate_mouth_cues("a   u")\n    assert [cue["at"] for cue in cues if cue["shape"] != "CLOSED"] == [0.0, 4 / 5]\n\n\ndef test_empty_or_consonant_only_dialogue_has_no_vowel_cues():
+def test_cue_timing_tracks_character_positions_and_word_gaps():
+    cues = estimate_mouth_cues("a   u")
+    assert [cue["at"] for cue in cues if cue["shape"] != "CLOSED"] == [0.0, 4 / 5]
+
+
+def test_empty_or_consonant_only_dialogue_has_no_vowel_cues():
     assert estimate_mouth_cues("") == []
     assert all(cue["shape"] == "CLOSED" for cue in estimate_mouth_cues("hmmm"))
 
