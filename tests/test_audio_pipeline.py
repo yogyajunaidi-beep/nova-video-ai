@@ -62,3 +62,11 @@ def test_voiced_project_also_enforces_sixty_second_limit(tmp_path, monkeypatch):
     import pytest
     with pytest.raises(ValueError, match="60 detik"):
         build_audio(project_path, tmp_path / "out")
+
+
+
+def test_mux_duration_covers_longer_audio_or_video():
+    from colab.render_nova import target_duration
+    assert target_duration(10, 12.5) == 12.5
+    assert target_duration(15, 12.5) == 15
+    assert target_duration(10, 10) == 10
