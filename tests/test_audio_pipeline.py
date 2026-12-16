@@ -208,3 +208,46 @@ def test_bilabial_consonants_add_closed_mouth_cues():
     for index in range(1, len(cues)):
         if cues[index]["at"] == cues[index - 1]["at"]:
             assert cues[index]["shape"] == "CLOSED"
+
+
+def test_audio_timed_phoneme_cues_follow_measured_wav_duration(tmp_path, monkeypatch):
+    import subprocess
+    project_path = tmp_path / "phoneme_timing.json"
+    project_path.write_text(json.dumps({"adegan": [
+        {"durasi": 2, "narasi": "Mama pergi."}
+    ]}), encoding="utf-8")
+    monkeypatch.setattr("colab.audio_pipeline.shutil.which",
+                        lambda name: "ffmpeg" if name == "ffmpeg" else "espeak-ng")
+
+    def fake_run(command, **kwargs):
+        if "-w" in command:
+            path = command[command.index("-w") + 1]
+            with wave.open(path, "wb") as wav:
+                wav.setnchannels(1)
+                wav.setsampwidth(2)
+                wav.setframerate(22050)
+                wav.writeframes(b"\\x00\\x00" * 22050 * 2)
+        return subprocess.CompletedProcess(command, 0)
+
+    measured = []
+    monkeypatch.setattr("colab.audio_pipeline.subprocess.run", fake_run)
+    monkeypatch.setattr("colab.audio_pipeline.wav_duration",
+                        lambda path: measured.append(path) or 2.0)
+
+    def fake_phoneme_events(text, voice, rate, pitch, duration_seconds):
+        assert duration_seconds == 2.0
+        assert voice == "id" and rate == 155 and pitch == 48
+        return [{"at": 0.125, "shape": "A"}, {"at": 0.875, "shape": "CLOSED"}]
+
+    monkeypatch.setattr("colab.audio_pipeline.estimate_espeak_mouth_cues",
+                        fake_phoneme_events)
+    result = build_audio(project_path, tmp_path / "out", gap=0)
+    item = result["dialogue_timeline"][0]
+    assert measured
+    assert item["end"] - item["start"] == 2.0
+    assert item["mouth_cue_source"] == "espeak_phoneme_events"
+    assert item["mouth_cues"] == [
+        {"at": 0.125, "shape": "A"},
+        {"at": 0.875, "shape": "CLOSED"},
+    ]
+    assert all(0.0 <= cue["at"] <= 1.0 for cue in item["mouth_cues"])
