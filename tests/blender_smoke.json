@@ -37,7 +37,9 @@
             }
           ],
           "masuk": "kiri",
-          "keluar": "kanan"
+          "keluar": "kanan",
+          "ransel": true,
+          "bawa": "hp"
         },
         {
           "id": "tokoh_b",
@@ -139,7 +141,8 @@
           "dx": 75,
           "dy": 20,
           "melayang": true,
-          "ikut": "tokoh_a"
+          "ikut": "tokoh_a",
+          "lapis": "depan"
         }
       ]
     },
