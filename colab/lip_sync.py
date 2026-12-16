@@ -24,10 +24,10 @@ def estimate_mouth_cues(text):
 
     # M/B/P require both lips to meet. This positional cue is deliberately
     # approximate because text timing is not acoustic phoneme alignment.
-    denominator = max(1, len(source) - 1)
     for match in re.finditer(r"[mbp]", source):
+        preceding = sum(1 for nucleus in nuclei if nucleus.start() < match.start())
         cues.append({
-            "at": match.start() / denominator,
+            "at": preceding / len(nuclei) if nuclei else 0.0,
             "shape": "CLOSED",
         })
 
