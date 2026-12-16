@@ -1,6 +1,9 @@
 {
   "judul": "NOVA Smoke Test",
-  "ukuran": [320, 180],
+  "ukuran": [
+    320,
+    180
+  ],
   "fps": 30,
   "adegan": [
     {
@@ -15,14 +18,51 @@
           "pose": "diam",
           "ekspresi": "senang",
           "aksi": [
-            {"t": 0.25, "durasi": 0.5, "pose": "melambai", "ekspresi": "senang"},
-            {"t": 0.9, "durasi": 0.6, "gaya": "berjalan", "ke_x": -60},
-            {"t": 1.55, "durasi": 0.3, "pose": "jempol", "ekspresi": "gembira"}
+            {
+              "t": 0.4,
+              "durasi": 0.5,
+              "pose": "berjalan",
+              "gaya": "berjalan",
+              "ke_x": -60,
+              "ekspresi": "senang"
+            },
+            {
+              "t": 1.1,
+              "durasi": 0.4,
+              "pose": "melambai",
+              "ekspresi": "gembira"
+            }
           ]
         },
-        {"id": "tokoh_b", "x": 180, "pose": "tunjuk", "ekspresi": "terkejut"}
+        {
+          "id": "tokoh_b",
+          "x": 180,
+          "pose": "tunjuk",
+          "ekspresi": "terkejut",
+          "aksi": [
+            {
+              "t": 0.6,
+              "durasi": 0.4,
+              "pose": "kaget",
+              "ekspresi": "terkejut"
+            },
+            {
+              "t": 1.2,
+              "durasi": 0.5,
+              "pose": "tunjuk",
+              "ekspresi": "bingung"
+            }
+          ]
+        }
       ],
-      "kamera": {"awal": {"ukuran": "lebar", "x": 0, "y": -300, "z": 0.86}}
+      "kamera": {
+        "awal": {
+          "ukuran": "lebar",
+          "x": 0,
+          "y": -300,
+          "z": 0.86
+        }
+      }
     }
   ]
 }
