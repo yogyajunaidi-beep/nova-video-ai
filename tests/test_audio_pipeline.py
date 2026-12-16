@@ -166,6 +166,12 @@ def test_indonesian_dialogue_estimates_vowel_mouth_shapes():
     assert [cue["at"] for cue in cues] == [0.0, 0.2, 0.4, 0.6, 0.8]
 
 
+
+def test_indonesian_diphthongs_transition_between_mouth_shapes():
+    assert [cue["shape"] for cue in estimate_mouth_cues("pantai")] == ["A", "A", "I"]
+    assert [cue["shape"] for cue in estimate_mouth_cues("pulau")] == ["U", "A", "U"]
+    assert [cue["shape"] for cue in estimate_mouth_cues("amboi")] == ["A", "O", "I"]
+
 def test_empty_or_consonant_only_dialogue_has_no_vowel_cues():
     assert estimate_mouth_cues("") == []
     assert all(cue["shape"] == "CLOSED" for cue in estimate_mouth_cues("hmmm"))
