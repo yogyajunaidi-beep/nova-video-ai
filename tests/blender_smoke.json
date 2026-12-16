@@ -210,7 +210,7 @@
       "transisi": "potong"
     },
     {
-      "durasi": 0.35,
+      "durasi": 1.2,
       "latar": "taman",
       "waktu": "siang",
       "narasi": "Dua stickman bertemu di taman.",
@@ -222,7 +222,13 @@
           "y": -300,
           "z": 0.86
         },
-        "gerak": []
+        "gerak": [
+          {
+            "jenis": "push",
+            "t": 0.05,
+            "dur": 0.3
+          }
+        ]
       },
       "benda": [
         {
@@ -239,7 +245,11 @@
           "ikut": "tokoh_a"
         }
       ],
-      "transisi": "zoom"
+      "transisi": {
+        "jenis": "zoom",
+        "dur": 0.25,
+        "kali": 1.5
+      }
     },
     {
       "durasi": 0.35,
