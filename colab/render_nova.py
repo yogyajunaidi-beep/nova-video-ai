@@ -77,8 +77,11 @@ def main():
     ]
     if subtitles_enabled:
         command += ["-c:s", "mov_text"]
+    # Explicitly set the intended duration. Do not use -shortest here:
+    # an SRT subtitle stream may end before the video/audio and truncate the MP4.
+    target_duration = max(video_duration, audio_duration)
     command += [
-        "-shortest", "-movflags", "+faststart", str(final_video)
+        "-t", f"{target_duration:.3f}", "-movflags", "+faststart", str(final_video)
     ]
     subprocess.run(command, check=True)
     final_duration = probe_duration(ffprobe, final_video)
