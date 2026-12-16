@@ -610,6 +610,7 @@ def animate_actor_sequence(rig, actor, scene_spec, scene_start, scene_end, fps):
             current_expression = item["ekspresi"]
         elif "emosi" in item:
             current_expression = item["emosi"]
+        animate_actor(rig, current_pose, frame, segment_end, fps, current_expression)
         # Direction of gaze is represented by a small head-bone rotation.
         if "lihat" in item:
             gaze = str(item.get("lihat", "") or "").lower()
@@ -631,7 +632,6 @@ def animate_actor_sequence(rig, actor, scene_spec, scene_start, scene_end, fps):
                 head.keyframe_insert("rotation_euler", frame=min(segment_end, frame + max(1, int(0.18 * fps))))
                 head.rotation_euler[0] = 0.0
                 head.keyframe_insert("rotation_euler", frame=segment_end)
-        animate_actor(rig, current_pose, frame, segment_end, fps, current_expression)
     # Exit animation uses the same screen-edge vocabulary as entrance.
     exit_direction = str(actor.get("keluar", "") or "").lower()
     if exit_direction in entrance_offsets:
