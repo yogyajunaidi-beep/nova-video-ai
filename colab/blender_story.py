@@ -588,6 +588,64 @@ def animate_camera_motion(cam, scene_spec, scene_start, scene_end, fps, base_tar
         cam.data.keyframe_insert("lens", frame=restore)
 
 
+
+def animate_incoming_transition(cam, scene_spec, scene_start, scene_end, fps, idx):
+    """Implement the supported source-format incoming transitions."""
+    spec = scene_spec.get("transisi")
+    if not spec:
+        return
+    if isinstance(spec, str):
+        kind = spec.lower()
+        options = {}
+    elif isinstance(spec, dict):
+        kind = str(spec.get("jenis", "")).lower()
+        options = spec
+    else:
+        return
+    duration = max(0.1, min(2.0, float(options.get("dur", 0.6) or 0.6)))
+    finish = min(scene_end, scene_start + max(1, int(round(duration * fps))))
+    if kind in ("geser", "whip"):
+        direction = str(options.get("arah", "kanan")).lower()
+        sign = -1.0 if direction in ("kiri", "left") else 1.0
+        distance = float(options.get("jarak", 700) or 700) / 300.0
+        final_location = cam.location.copy()
+        final_rotation = cam.rotation_euler.copy()
+        cam.location.x = final_location.x + sign * distance
+        cam.keyframe_insert("location", frame=scene_start)
+        cam.rotation_euler = final_rotation
+        cam.location = final_location
+        cam.keyframe_insert("location", frame=finish)
+        cam.keyframe_insert("rotation_euler", frame=scene_start)
+        cam.keyframe_insert("rotation_euler", frame=finish)
+    elif kind == "flash":
+        # Brief white flash at the incoming cut; Workbench renders this reliably.
+        bpy.ops.mesh.primitive_plane_add(size=2, location=(0, 0, 0))
+        flash = bpy.context.object
+        flash.name = "NOVA_TransitionFlash_" + str(idx)
+        flash.parent = cam
+        flash.location = (0, 0, -1.0)
+        flash.scale = (12, 12, 12)
+        mat = bpy.data.materials.new("NOVA_FlashWhite_" + str(idx))
+        mat.diffuse_color = (1, 1, 1, 1)
+        flash.data.materials.append(mat)
+        flash.hide_render = False
+        flash.keyframe_insert("hide_render", frame=scene_start)
+        flash.hide_render = False
+        flash.keyframe_insert("hide_render", frame=min(finish, scene_start + max(1, int(round(0.12 * fps)))))
+        flash.hide_render = True
+        flash.keyframe_insert("hide_render", frame=min(scene_end, finish + 1))
+    elif kind == "fade":
+        # A short camera pull-in is used as a restrained fade-like transition
+        # until a dedicated compositor fade is introduced.
+        base = cam.location.copy()
+        cam.location = base + Vector((0, 1.0, 0))
+        cam.keyframe_insert("location", frame=scene_start)
+        cam.location = base
+        cam.keyframe_insert("location", frame=finish)
+    else:
+        print("[NOVA_TRANSITION_UNSUPPORTED]", kind)
+
+
 def main():
     argv=sys.argv[sys.argv.index("--")+1:] if "--" in sys.argv else []
     ap=argparse.ArgumentParser()
@@ -719,6 +777,7 @@ def main():
         cam.keyframe_insert("location",frame=start); cam.keyframe_insert("rotation_euler",frame=start)
         cam.location.y=-8.8; cam.keyframe_insert("location",frame=end)
         animate_camera_motion(cam, sc, start, end, fps, float(sc.get("kamera_x", 0)) / 300.0)
+        animate_incoming_transition(cam, sc, start, end, fps, i)
         title=sc.get("teks_judul","")
         if not title and isinstance(sc.get("teks"), list) and sc["teks"]:
             title=str(sc["teks"][0].get("isi",""))
