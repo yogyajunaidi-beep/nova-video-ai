@@ -192,17 +192,42 @@ Three hair tufts, one tuft, hair redesign, colored hair, colored body, altered h
 - **P1:** Character psychology and voice remain undefined. Mitigation: conduct a separate character personality/voice decision pass before dialogue-led scripts.
 - **P1:** AI model consistency is untested. Mitigation: controlled multi-view and multi-expression tests before production.
 
-## 14. Master model sheet status
-A first visual concept sheet has been generated in the conversation, showing front, three-quarter front, side, rear, three-quarter rear, and a face close-up. It uses the approved two-tuft design. This is **not yet an approved or measured production turnaround**. User review is required; check cross-view consistency and proportion before locking it as a reference.
+
+
+## 14. Proportion measurement and model lock — baseline v1.0
+**Decision:** The user approved Master Character Model Sheet Draft 01 and requested proportion measurement and locking on 16 December 2026. The front-facing full-body view is the measurement reference. The following are approximate normalized estimates read from the generated 2D concept sheet, not measurements from a 3D mesh or rig. They are now the **locked design baseline for future drafts**, with the stated tolerance; any material redesign requires user approval.
+
+Let **H = head height**, excluding the two hair tufts. Approximate baseline:
+
+| Feature | Baseline relative to H | Measurement note |
+|---|---:|---|
+| Head width | 1.00–1.08 H | Nearly circular; maintain width/height close to 1:1 |
+| Head height | 1.00 H | Reference unit |
+| Two-tuft height above head | 0.14–0.20 H | Two distinct curved black tufts only |
+| Torso length (head base to crotch) | 0.68–0.78 H | Slim, tapered black torso |
+| Leg length (crotch to ankle/shoe top) | 1.00–1.12 H | Long, slim legs |
+| Arm length (shoulder to wrist) | 0.88–1.02 H | Excludes hand; slight pose variation |
+| Shoe width | 0.58–0.68 H | Oversized rounded silhouette |
+| Shoe height | 0.34–0.43 H | Rounded, low-profile shoe |
+| Hand width | 0.32–0.42 H | Rounded cartoon hand |
+| Torso width | 0.17–0.23 H | Keep silhouette narrow |
+| Eye diameter | 0.24–0.30 H | Each eye, front view |
+| Eye-center spacing | 0.27–0.34 H | Keep pair balanced on face |
+| Outer head contour thickness | 0.025–0.045 H | Visually consistent across views |
+
+### Measurement and tolerance rules
+- These ranges are approximate visual measurements from the approved raster concept, not source-model dimensions. Do not claim millimeter, pixel-perfect rig or topology precision.
+- For new model sheets, target the midpoint of each range; keep deviations within approximately ±5% of H unless perspective or pose clearly explains them.
+- Measure body proportions in neutral front view; use side/rear views to verify shape continuity, not to derive front-view widths.
+- Perspective foreshortening must not be mistaken for a geometry change.
+- The two hair tufts, round white head, black contour, facial layout, slim black body, rounded hands and oversized shoes are invariant identity features.
+- Before rigging, a 3D artist/AI workflow must translate this visual baseline into actual mesh/rig dimensions and validate front/side/rear silhouettes. That technical validation is still pending.
+
+### Model-sheet lock status
+- **Locked:** approved two-tuft design, monochrome identity, Hybrid 3D Comedy rendering direction, front-view proportion baseline and approximate ratio ranges above.
+- **Reference:** Master Character Model Sheet Draft 01 generated in this conversation on 16 December 2026.
+- **Not locked:** actual 3D topology, rig dimensions, precise depth/thickness, articulation limits, final material/shader numeric values, and personality/voice canon.
+- The generated image is attached in the conversation but has not been committed as a binary image asset to GitHub. The textual proportion baseline and lock decision are recorded in this document.
 
 ## 15. Gate decision and handoff
-Current status: **PERBAIKI / HOLD for production**. The two-tuft identity decision is approved, and this Character Bible draft is ready for user review. Full character readiness requires approval of the document, model-sheet measurements, and consistency tests.
-
-Next:
-1. User reviews or requests revisions to Character Bible v1.0.
-2. Create a two-tuft model sheet and measured turnaround.
-3. Resolve name/personality/voice only to the extent required by the first content brief.
-4. Test AI consistency; document tool, model/version, prompts and outputs.
-5. Continue remaining P0 audit dependencies (production brief and toolchain validation) before any video production.
-
-No video, image asset, animation, audio or publication has been produced by this document.
+Current status: **PASS — visual design baseline locked; production readiness remains HOLD**. The model sheet and normalized proportion ranges may now be used as the canonical design baseline for subsequent character assets. This does not authorize video production. Next steps are to create expression/gesture sheets and run controlled AI consistency tests, while resolving remaining audit blockers (production brief, toolchain, budget and licensing).
