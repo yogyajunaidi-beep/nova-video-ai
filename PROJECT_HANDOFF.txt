@@ -229,3 +229,13 @@ Tujuan: catatan pemulihan konteks agar pekerjaan dapat dilanjutkan di obrolan ba
 - Dengan demikian, koreksi assertion diftong tervalidasi bersama cue vokal, diftong AI/AU/OI, cue CLOSED M/B/P, dan render integrasi. Kegagalan run 49717785034 merupakan assertion test yang tidak memfilter cue CLOSED, bukan kegagalan implementasi renderer.
 - Batasan tetap: posisi cue masih dihitung secara heuristik dari jumlah inti vokal dan urutan teks; belum merupakan alignment fonem berbasis audio atau evaluasi visual manusia.
 - Langkah berikutnya: tingkatkan distribusi waktu cue berdasarkan posisi karakter/struktur kata secara konservatif, tambah tes regresi untuk vokal, diftong, konsonan bilabial, dan teks bertanda baca, lalu jalankan seluruh CI.
+
+
+26. VALIDASI TIMING LIP-SYNC BERDASARKAN POSISI KARAKTER — 2026-12-16 04:28 UTC
+- Perubahan utama commit 7447cf6f110d05b9e3f40c4e08af3f0760c510ec: colab/lip_sync.py menghitung posisi cue dari offset karakter dibagi panjang teks, bukan pembagian rata berdasarkan jumlah nucleus vokal. Cue diftong tetap menghasilkan dua bentuk berurutan; cue CLOSED M/B/P memakai posisi huruf konsonan.
+- Commit tes 71075c9cbc37db3eb15339023a3612ade8df2910 memperbarui ekspektasi timing untuk "Halo dunia!" dan menambah tes jarak karakter/spasi. Run 49718267767 gagal pada assertion timing lama; diagnosisnya ekspektasi test belum ikut berubah, bukan error kompilasi.
+- Commit 884cfddfee2d807446be92425adeda943900516d memperbaiki ekspektasi dan format test. Run 49718324781 completed/success: job syntax (py_compile, 20 unit tests, validasi JSON) dan integration-smoke (render video lengkap dengan speech/subtitle) keduanya sukses.
+  URL: https://github.com/yogyajunaidi-beep/nova-video-ai/actions/runs/49718324781
+- Run 49718263258 untuk commit implementasi saja gagal karena test timing masih mengharapkan distribusi lama; run tersebut bukan status akhir setelah koreksi. Run 49718238527 untuk pembaruan handoff sebelumnya sukses pada job syntax dan integrasi, tetapi bukan commit test terakhir.
+- Batasan: timing berdasarkan offset grafem memperhitungkan posisi relatif huruf dan spasi, tetapi tidak memahami durasi suku kata, tekanan, fonem yang benar-benar diucapkan, jeda audio, atau coarticulation. CI membuktikan render dan stream berhasil, bukan kualitas visual artikulasi telah diperiksa.
+- Berikutnya: pertimbangkan jeda tanda baca/struktur kata secara terbatas, lalu evaluasi jalur audio-alignment yang sesungguhnya bila tersedia. Jangan menambahkan kompleksitas tanpa tes regresi dan jangan mengklaim sinkronisasi akustik.
