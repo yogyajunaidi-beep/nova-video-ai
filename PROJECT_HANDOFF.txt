@@ -1,5 +1,5 @@
 NOVA VIDEO AI — PROJECT HANDOFF
-Dibuat: 2026-12-16 03:55 UTC
+Dibuat: 2026-12-16 03:55 UTC; diperbarui setelah pemeriksaan CI 03:55 UTC
 Tujuan: catatan pemulihan konteks agar pekerjaan dapat dilanjutkan di obrolan baru tanpa mengulang dari awal.
 
 1. REPOSITORI
@@ -37,8 +37,9 @@ Tujuan: catatan pemulihan konteks agar pekerjaan dapat dilanjutkan di obrolan ba
   - a934e677610769107f63654bdd628cf5570bd25c dan 13c6d9bda8fbd69647ecbeb82dff7610444d1542 — workflow dokumentasi yang dilaporkan sukses.
 
 5. STATUS CI PADA PEMBUATAN CATATAN (2026-12-16 03:54:23 UTC)
-- Workflow run ID 49713842468, commit fd46a6a1...: status in_progress, belum ada conclusion.
+- Workflow run ID 49713842468, commit fd46a6a1...: completed dengan failure. Job integration-smoke sukses; job syntax gagal pada satu assertion unit test audio senyap. Mock FFmpeg menghasilkan WAV 4 detik (132300 frame pada 22050 Hz), sedangkan test mengharapkan 1.5 detik (33075 frame). Ini mismatch pada fixture/mock test, bukan kegagalan binary FFmpeg. Ada 13 tes lulus dan 1 gagal.
   URL: https://github.com/yogyajunaidi-beep/nova-video-ai/actions/runs/49713842468
+- Tindakan berikutnya: selaraskan durasi WAV mock dengan durasi input 1.5 detik atau ubah assertion hanya jika perilaku kontrak pipeline memang berbeda; jangan mengubah kode produksi tanpa kebutuhan.
 - Workflow run ID 49713732839, commit 2314db60...: failure. Log menunjukkan satu unit test gagal karena mencoba menjalankan ffmpeg sungguhan, sementara binary tidak tersedia di runner; 13 tes lulus. Tes tersebut kemudian diperbaiki pada commit fd46a6a1...; tunggu hasil rerun sebelum menyimpulkan.
 - Workflow run ID 49713571952, commit 35f6a5bb...: failure pada tes sebelumnya terkait binary eksternal.
 - Workflow dokumentasi pada commit a934e677... dan 13c6d9...: success.
@@ -54,6 +55,6 @@ Tujuan: catatan pemulihan konteks agar pekerjaan dapat dilanjutkan di obrolan ba
 
 7. BATASAN DAN KEJUJURAN STATUS
 - Tidak ada bukti dalam catatan ini bahwa render visual penuh terbaru sudah diperiksa langsung.
-- Tidak ada bukti bahwa commit terakhir fd46a6a1... sudah lulus CI pada saat file dibuat.
+- Commit fd46a6a1... tidak lulus seluruh CI: integration-smoke sukses, syntax gagal karena mismatch jumlah frame pada mock WAV di satu tes.
 - Jangan menyebut tes integrasi/visual berhasil jika hanya unit test yang lulus.
 - Mulai dengan memeriksa kondisi aktual di GitHub, karena branch main dapat berubah setelah file ini dibuat.
