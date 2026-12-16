@@ -670,22 +670,34 @@ def animate_camera_motion(cam, scene_spec, scene_start, scene_end, fps, base_tar
             cam.location = base_location + Vector((0, -1.6, 0))
             cam.data.lens = base_lens * 0.82
         elif kind == "crane":
-            # Vertical camera lift/drop; direction defaults to an upward crane.
+            # Vertical camera lift/drop; source format targets may override height.
             sign = -1.0 if direction in ("bawah", "turun", "down") else 1.0
-            lift = min(2.5, max(0.15, abs(float(motion.get("tinggi", motion.get("jarak", 120)) or 120)) / 300.0))
+            target_spec = motion.get("ke", {}) if isinstance(motion.get("ke"), dict) else {}
+            lift = min(2.5, max(0.15, abs(float(target_spec.get("y", motion.get("tinggi", motion.get("jarak", 120))) or 120)) / 300.0))
             cam.location = base_location + Vector((0, 0, sign * lift))
             target = Vector((base_target_x, 0, 1.25))
             cam.rotation_euler = (target - cam.location).to_track_quat("-Z", "Y").to_euler()
+        elif kind in ("tilt", "miring"):
+            # Tilt changes camera aim; dutch angle is reserved for explicit roll.
+            if kind == "miring":
+                roll = float(motion.get("r", motion.get("derajat", 4)) or 4)
+                cam.rotation_euler = base_rotation.copy()
+                cam.rotation_euler.rotate_axis("Z", math.radians(roll))
+            else:
+                vertical = float((motion.get("ke", {}) or {}).get("y", motion.get("dy", motion.get("jarak", 90))) or 90)
+                target = Vector((base_target_x, 0, 1.25 + vertical / 300.0))
+                cam.rotation_euler = (target - base_location).to_track_quat("-Z", "Y").to_euler()
         elif kind == "punch":
-            # Short impact zoom with a small forward camera impulse.
+            # Short impact zoom; intensity follows source kuat (0.08–0.25).
+            strength = min(0.25, max(0.08, float(motion.get("kuat", 0.16) or 0.16)))
             peak = min(finish, start + max(1, int(round((finish-start) * 0.35))))
-            cam.location = base_location + Vector((0, 0.42, 0))
-            cam.data.lens = min(100.0, base_lens * 1.55)
+            cam.location = base_location + Vector((0, 0.18 + strength, 0))
+            cam.data.lens = min(110.0, base_lens * (1.0 + strength * 3.4))
             cam.keyframe_insert("location", frame=peak)
             cam.keyframe_insert("rotation_euler", frame=peak)
             cam.data.keyframe_insert("lens", frame=peak)
-            cam.location = base_location + Vector((0, 0.12, 0))
-            cam.data.lens = base_lens * 1.08
+            cam.location = base_location + Vector((0, 0.04, 0))
+            cam.data.lens = base_lens * (1.0 + strength * 0.35)
         elif kind == "goyang":
             # A restrained two-beat camera shake, returning to the base pose.
             amplitude = min(0.35, max(0.04, distance * 0.35))
