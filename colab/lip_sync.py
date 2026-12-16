@@ -18,5 +18,5 @@ def estimate_mouth_cues(text):
             shape = "U"
         else:
             shape = "I"
-        cues.append({"at": (index + 0.5) / len(nuclei), "shape": shape})
+        cues.append({"at": index / len(nuclei), "shape": shape})
     return cues
