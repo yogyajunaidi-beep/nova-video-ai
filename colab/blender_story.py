@@ -770,12 +770,20 @@ def animate_incoming_transition(cam, scene_spec, scene_start, scene_end, fps, id
         return
     duration = max(0.1, min(2.0, float(options.get("dur", 0.6) or 0.6)))
     finish = min(scene_end, scene_start + max(1, int(round(duration * fps))))
-    if kind in ("geser", "whip"):
+    if kind == "potong":
+        # Deliberate hard cut: hold the incoming camera pose from frame one.
+        cam.keyframe_insert("location", frame=scene_start)
+        cam.keyframe_insert("rotation_euler", frame=scene_start)
+        cam.data.keyframe_insert("lens", frame=scene_start)
+    elif kind in ("geser", "whip", "wipe"):
         direction = str(options.get("arah", "kanan")).lower()
-        sign = -1.0 if direction in ("kiri", "left") else 1.0
+        sign = -1.0 if direction in ("kiri", "atas", "left", "up") else 1.0
         distance = float(options.get("jarak", 700) or 700) / 300.0
         final_location = cam.location.copy()
         final_rotation = cam.rotation_euler.copy()
+        if kind == "wipe":
+            # Fast directional camera sweep; a practical CPU-safe wipe approximation.
+            distance *= 1.35
         cam.location.x = final_location.x + sign * distance
         cam.keyframe_insert("location", frame=scene_start)
         cam.rotation_euler = final_rotation
@@ -783,6 +791,37 @@ def animate_incoming_transition(cam, scene_spec, scene_start, scene_end, fps, id
         cam.keyframe_insert("location", frame=finish)
         cam.keyframe_insert("rotation_euler", frame=scene_start)
         cam.keyframe_insert("rotation_euler", frame=finish)
+    elif kind == "zoom":
+        base_location = cam.location.copy()
+        base_lens = float(cam.data.lens)
+        multiplier = min(3.0, max(0.5, float(options.get("kali", options.get("z", 1.6)) or 1.6)))
+        cam.data.lens = base_lens / multiplier
+        cam.data.keyframe_insert("lens", frame=scene_start)
+        cam.data.lens = base_lens
+        cam.data.keyframe_insert("lens", frame=finish)
+    elif kind == "kedip":
+        # Two quick lens closures imitate an eyelid blink without adding geometry.
+        base_lens = float(cam.data.lens)
+        peak = min(finish, scene_start + max(1, int(round((finish-scene_start) * 0.5))))
+        cam.data.lens = max(18.0, base_lens * 0.22)
+        cam.data.keyframe_insert("lens", frame=peak)
+        cam.data.lens = base_lens
+        cam.data.keyframe_insert("lens", frame=finish)
+    elif kind == "iris":
+        # CPU-safe iris approximation: quick zoom toward the supplied screen focus.
+        base_lens = float(cam.data.lens)
+        base_location = cam.location.copy()
+        focus_x = float(options.get("x", 0.5) or 0.5)
+        focus_y = float(options.get("y", 0.5) or 0.5)
+        cam.location.x += (focus_x - 0.5) * 1.2
+        cam.location.z += (0.5 - focus_y) * 0.8
+        cam.data.lens = min(110.0, base_lens * 1.8)
+        cam.keyframe_insert("location", frame=scene_start)
+        cam.data.keyframe_insert("lens", frame=scene_start)
+        cam.location = base_location
+        cam.data.lens = base_lens
+        cam.keyframe_insert("location", frame=finish)
+        cam.data.keyframe_insert("lens", frame=finish)
     elif kind == "flash":
         # Brief white flash at the incoming cut; Workbench renders this reliably.
         bpy.ops.mesh.primitive_plane_add(size=2, location=(0, 0, 0))
