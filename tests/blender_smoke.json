@@ -64,7 +64,21 @@
           "y": -300,
           "z": 0.86
         }
-      }
+      },
+      "benda": [
+        {
+          "jenis": "bola",
+          "x": 20,
+          "y": 35,
+          "skala": 1.1,
+          "warna": "kuning",
+          "t": 0.3,
+          "sampai": 1.6,
+          "dx": 75,
+          "dy": 20,
+          "melayang": true
+        }
+      ]
     }
   ]
 }
