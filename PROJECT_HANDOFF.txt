@@ -33,3 +33,11 @@
 - Karakter terlihat saling berhadapan saat awal adegan, lalu menghadap kamera pada saat dialog. Dua karakter memenuhi frame dengan baik. Masih ada ruang perbaikan pada komposisi latar dan animasi/pose, tetapi tidak menghalangi tujuan smoke test saat ini.
 - Penilaian terbatas pada empat frame sampel. Belum dilakukan pemeriksaan setiap frame, OCR otomatis, atau pengukuran sinkronisasi bibir terhadap fonem audio. Status visual balon dinilai membaik/lulus pada sampel; akurasi lip-sync belum dinyatakan tervalidasi.
 - Commit perbaikan balon: 9c444a00c5c991c886f1b7db89bfe2b5141ba22c. Handoff ini ditulis setelah inspeksi artifact.
+
+
+34. HASIL VALIDASI POSISI BALON DIALOG — 2026-12-16 06:31 UTC
+- CI run 49733563661 untuk commit renderer 9c444a00c5c991c886f1b7db89bfe2b5141ba22c completed/success; syntax dan integration-smoke keduanya lulus. Run handoff terbaru 49734820743 juga completed/success.
+- Artifact ID 16968254207 (nova-lipsync-review) berhasil diunduh dan contact sheet empat frame hasil render dibuka serta diperiksa. Dibandingkan iterasi sebelumnya, balon kini berada di dalam frame, tidak terpotong, tidak menutupi wajah, dan teks dialog terbaca pada dua sampel percakapan: "Halo! Apa kabar?" dan "Aku baik!". Perubahan posisi/ukuran balon dinilai berhasil pada fixture smoke ini.
+- Komposisi karakter: dua karakter terpisah dan tubuh tampak utuh; pada frame dialog keduanya menghadap kamera, ekspresi wajah terlihat. Frame awal sebelum aksi dialog masih memperlihatkan profil samping, sesuai perubahan orientasi yang baru diterapkan pada aksi bicara.
+- Batasan: hanya empat frame sampling (interval 2 detik) yang diperiksa. Ini bukan pemeriksaan setiap frame, bukan pengujian keterbacaan semua teks, dan bukan pengukuran sinkronisasi bibir terhadap audio. Jangan menyatakan kualitas final produksi atau lip-sync akurat berdasarkan smoke test ini.
+- Status: masalah komposisi balon dialog pada fixture smoke telah diperbaiki dan CI hijau. Tahap berikutnya yang paling bernilai adalah menambah pengujian visual terfokus pada frame selama dialog (sampling lebih rapat/terikat waktu dialog), lalu mengukur gerak mulut terhadap cue fonem dan audio; setelah itu evaluasi adegan multi-shot yang lebih kompleks.
