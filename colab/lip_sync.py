@@ -6,10 +6,12 @@ import re
 
 
 def estimate_mouth_cues(text):
-    """Return evenly distributed vowel-shape cues for Indonesian dialogue text."""
-    nuclei = re.findall(r"ai|au|oi|[aiueo]", str(text or "").lower())
+    """Return approximate vowel and bilabial-closure cues for Indonesian dialogue."""
+    source = str(text or "").lower()
+    nuclei = list(re.finditer(r"ai|au|oi|[aiueo]", source))
     cues = []
-    for index, nucleus in enumerate(nuclei):
+    for index, match in enumerate(nuclei):
+        nucleus = match.group(0)
         if "a" in nucleus:
             shape = "A"
         elif "o" in nucleus:
@@ -19,4 +21,16 @@ def estimate_mouth_cues(text):
         else:
             shape = "I"
         cues.append({"at": index / len(nuclei), "shape": shape})
+
+    # M/B/P require both lips to meet. This positional cue is deliberately
+    # approximate because text timing is not acoustic phoneme alignment.
+    denominator = max(1, len(source) - 1)
+    for match in re.finditer(r"[mbp]", source):
+        cues.append({
+            "at": match.start() / denominator,
+            "shape": "CLOSED",
+        })
+
+    # Keep deterministic ordering; at equal positions closure takes precedence.
+    cues.sort(key=lambda cue: (cue["at"], cue["shape"] != "CLOSED"))
     return cues
