@@ -175,3 +175,6 @@ def test_bilabial_consonants_add_closed_mouth_cues():
     cues = estimate_mouth_cues("mama bapa papa")
     assert [cue["shape"] for cue in cues].count("CLOSED") >= 3
     assert all(0.0 <= cue["at"] <= 1.0 for cue in cues)
+    for index in range(1, len(cues)):
+        if cues[index]["at"] == cues[index - 1]["at"]:
+            assert cues[index]["shape"] == "CLOSED"
