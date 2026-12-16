@@ -76,7 +76,8 @@
           "sampai": 1.6,
           "dx": 75,
           "dy": 20,
-          "melayang": true
+          "melayang": true,
+          "ikut": "tokoh_a"
         }
       ]
     }
