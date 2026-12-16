@@ -557,6 +557,15 @@ def animate_actor_sequence(rig, actor, scene_spec, scene_start, scene_end, fps):
     current_expression = base_expression
     current_x = float(actor.get("x", 0)) / 300.0
     current_z = float(actor.get("y", 0)) / 300.0
+    # Source actor entrance/exit: slide from a screen edge without changing rig design.
+    entrance = str(actor.get("masuk", "") or "").lower()
+    entrance_offsets = {"kiri": -7.0, "kanan": 7.0, "atas": 4.5, "bawah": -3.0,
+                        "left": -7.0, "right": 7.0, "top": 4.5, "bottom": -3.0}
+    if entrance in entrance_offsets:
+        rig.location = (current_x + entrance_offsets[entrance], 0, current_z)
+        rig.keyframe_insert("location", frame=scene_start)
+        rig.location = (current_x, 0, current_z)
+        rig.keyframe_insert("location", frame=min(scene_end, scene_start + max(1, int(0.45 * fps))))
     events_with_frames = []
     for at, order, item, duration in scheduled:
         frame = min(scene_end, scene_start + int(round(at * fps)))
@@ -601,7 +610,35 @@ def animate_actor_sequence(rig, actor, scene_spec, scene_start, scene_end, fps):
             current_expression = item["ekspresi"]
         elif "emosi" in item:
             current_expression = item["emosi"]
+        # Direction of gaze is represented by a small head-bone rotation.
+        if "lihat" in item:
+            gaze = str(item.get("lihat", "") or "").lower()
+            gaze_angles = {"kiri": -0.32, "kanan": 0.32, "atas": -0.22,
+                           "bawah": 0.22, "depan": 0.0, "kamera": 0.0}
+            head = rig.pose.bones.get("head")
+            if head and gaze in gaze_angles:
+                head.rotation_mode = "XYZ"
+                head.rotation_euler[1] = gaze_angles[gaze]
+                head.keyframe_insert("rotation_euler", frame=frame)
+        # Talking adds a restrained head/torso beat; dialogue text/audio remain separate.
+        if item.get("bicara"):
+            head = rig.pose.bones.get("head")
+            if head:
+                head.rotation_mode = "XYZ"
+                head.rotation_euler[0] = -0.08
+                head.keyframe_insert("rotation_euler", frame=frame)
+                head.rotation_euler[0] = 0.08
+                head.keyframe_insert("rotation_euler", frame=min(segment_end, frame + max(1, int(0.18 * fps))))
+                head.rotation_euler[0] = 0.0
+                head.keyframe_insert("rotation_euler", frame=segment_end)
         animate_actor(rig, current_pose, frame, segment_end, fps, current_expression)
+    # Exit animation uses the same screen-edge vocabulary as entrance.
+    exit_direction = str(actor.get("keluar", "") or "").lower()
+    if exit_direction in entrance_offsets:
+        rig.location = (current_x, 0, current_z)
+        rig.keyframe_insert("location", frame=max(scene_start, scene_end - max(1, int(0.45 * fps))))
+        rig.location = (current_x + entrance_offsets[exit_direction], 0, current_z)
+        rig.keyframe_insert("location", frame=scene_end)
     # Blender keyframes use Bezier interpolation by default; avoid legacy
     # Action.fcurves access because Blender 5 uses layered Actions.
     if not events_with_frames:
