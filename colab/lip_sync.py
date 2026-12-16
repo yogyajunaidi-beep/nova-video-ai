@@ -1,6 +1,6 @@
 """Lightweight Indonesian text-to-mouth cue estimation for NOVA.
 
-This is a grapheme-based timing heuristic, not phoneme recognition or audio analysis.
+This is a grapheme-position timing heuristic, not phoneme recognition or audio analysis.
 """
 import re
 
@@ -8,18 +8,25 @@ import re
 def estimate_mouth_cues(text):
     """Return approximate vowel and bilabial-closure cues for Indonesian dialogue."""
     source = str(text or "").lower()
+    if not source:
+        return []
+
+    # Use character offsets rather than evenly spacing every nucleus. This
+    # preserves rough word/gap spacing while remaining explicitly heuristic.
     nuclei = list(re.finditer(r"ai|au|oi|[aiueo]", source))
     cues = []
-    for index, match in enumerate(nuclei):
+    for match in nuclei:
         nucleus = match.group(0)
+        at = match.start() / max(1, len(source))
         if nucleus in ("ai", "au", "oi"):
             first, second = {
                 "ai": ("A", "I"),
                 "au": ("A", "U"),
                 "oi": ("O", "I"),
             }[nucleus]
-            cues.append({"at": index / len(nuclei), "shape": first})
-            cues.append({"at": (index + 0.5) / len(nuclei), "shape": second})
+            cues.append({"at": at, "shape": first})
+            second_at = (match.start() + 0.5) / max(1, len(source))
+            cues.append({"at": second_at, "shape": second})
             continue
         if nucleus == "a":
             shape = "A"
@@ -29,17 +36,16 @@ def estimate_mouth_cues(text):
             shape = "U"
         else:
             shape = "I"
-        cues.append({"at": index / len(nuclei), "shape": shape})
+        cues.append({"at": at, "shape": shape})
 
-    # M/B/P require both lips to meet. This positional cue is deliberately
-    # approximate because text timing is not acoustic phoneme alignment.
+    # M/B/P require both lips to meet. Character offsets place closure cues
+    # near the consonant in the written dialogue, not at an acoustic timestamp.
     for match in re.finditer(r"[mbp]", source):
-        preceding = sum(1 for nucleus in nuclei if nucleus.start() < match.start())
         cues.append({
-            "at": preceding / len(nuclei) if nuclei else 0.0,
+            "at": match.start() / max(1, len(source)),
             "shape": "CLOSED",
         })
 
-    # Keep deterministic ordering; at equal positions closure takes precedence.
+    # At equal positions closure takes precedence over a vowel shape.
     cues.sort(key=lambda cue: (cue["at"], cue["shape"] == "CLOSED"))
     return cues
