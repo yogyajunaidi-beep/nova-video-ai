@@ -204,3 +204,12 @@ Tujuan: catatan pemulihan konteks agar pekerjaan dapat dilanjutkan di obrolan ba
 - CI untuk commit urutan 1f95787 (run 49717537721) dan commit test/handoff 40d7996 (run 49717555083) sedang berjalan saat catatan ini dibuat. Kedua run telah melaporkan job syntax sukses; integration-smoke sedang merender video lengkap. Periksa hasil final run 49717555083 sebelum menandai koreksi urutan sebagai tervalidasi.
 - Batasan: cue M/B/P masih heuristik berdasarkan ejaan dan jumlah vokal, bukan deteksi fonem pada waveform. Tes CI memastikan logika cue dan render/stream valid; belum ada penilaian visual manusia terhadap artikulasi mulut pada frame video.
 - Langkah berikutnya: tunggu run 49717555083; bila sukses, catat status final. Lanjutkan audit timing/coarticulation secara bertahap tanpa mengorbankan ekspresi emosi.
+
+
+23. ARTIKULASI DIF TONG BERGERAK — 2026-12-16 04:23 UTC
+- Peningkatan berikutnya pada commit ad8106b8d50ffbd0247922ec6c91d363901d390e: diftong Indonesia umum "ai", "au", dan "oi" kini menghasilkan dua bentuk mulut berurutan (A→I, A→U, O→I), bukan satu bentuk statis. Ini memperkirakan perubahan artikulasi dalam satu inti vokal.
+- Commit 025fe1b7e8a6d57443b2b2ec1150db6835c4fe6a menambah unit tests untuk "pantai", "pulau", dan "amboi". CI run 49717773379 baru queued saat catatan dibuat; periksa syntax/unit tests dan integration-smoke sebelum menganggap perubahan valid.
+- Validasi sebelumnya untuk cue CLOSED M/B/P dan urutan cue telah completed/success pada run 49717555083 (syntax/unit tests + render integrasi lengkap). URL: https://github.com/yogyajunaidi-beep/nova-video-ai/actions/runs/49717555083
+- Run 49717662633 untuk commit dokumentasi sebelumnya masih in_progress saat diperiksa; syntax sukses, integration-smoke masih memasang stack render. Periksa status final.
+- Batasan: ini tetap heuristik teks. Diftong dipisah secara visual menjadi dua cue dengan pembagian waktu sederhana; belum ada alignment akustik, durasi fonem riil, stress, atau coarticulation. Jangan klaim kualitas visual tanpa inspeksi frame.
+- Langkah berikutnya: validasi CI untuk commit 025fe1b; bila gagal, ambil log dan koreksi. Setelah lolos, pertimbangkan timing berbasis posisi karakter/konsonan yang lebih realistis sebelum menambah kategori fonetik baru.
