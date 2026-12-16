@@ -111,3 +111,15 @@ Tujuan: catatan pemulihan konteks agar pekerjaan dapat dilanjutkan di obrolan ba
 - Kesimpulan: implementasi compositor fade telah melewati smoke-render CPU end-to-end; pipeline menghasilkan MP4 dan langkah validasi video, audio, serta subtitle berhasil. Ini bukti kompatibilitas render/pipeline, bukan penilaian visual manual terhadap kelancaran atau tampilan fade.
 - Seluruh job syntax dan integration-smoke pada dua run terbaru sukses. Tidak ada kegagalan CI yang perlu diperbaiki saat pemeriksaan 04:03 UTC.
 - Langkah berikutnya: audit potensi konflik/overlap keyframe kamera secara terarah. Pertahankan hasil fade yang sudah lolos smoke-render; jangan mengubahnya tanpa temuan konkret. Setelah perubahan berikutnya, jalankan workflow yang ada dan perbarui catatan ini.
+
+
+14. AUDIT KONFLIK KEYFRAME KAMERA — 2026-12-16 04:04 UTC
+- Commit renderer: 0e67ba32b703e7fd2b0ccee67b9086552f883021 (Prevent overlapping camera motion keyframe conflicts).
+- Dalam animate_camera_motion(), event gerak kamera kini diperiksa interval waktunya. Event yang bertumpuk dengan event lebih awal dilewati dengan log [NOVA_CAMERA_MOTION_OVERLAP], sehingga keyframe location/rotation/lens dari dua event tidak saling menimpa secara tak terduga.
+- Kebijakan sementara: event pertama sesuai urutan deklarasi menang; event yang konflik dicatat dan tidak dianimasikan. Event tidak tumpang tindih tetap diproses seperti sebelumnya. Ini sengaja konservatif karena format saat ini memakai satu kamera bersama dan belum mendefinisikan komposisi dua gerakan serentak.
+- Run 49715229702 untuk commit 0e67ba3: syntax/compile, unit tests, dan validasi JSON completed/success. Integration-smoke masih in_progress saat update ini; instalasi stack render berjalan, langkah render belum dimulai.
+  URL: https://github.com/yogyajunaidi-beep/nova-video-ai/actions/runs/49715229702
+- Run 49715132532 untuk commit handoff sebelumnya: syntax success; integration-smoke sedang menjalankan render MP4 lengkap.
+  URL: https://github.com/yogyajunaidi-beep/nova-video-ai/actions/runs/49715132532
+- Catatan: belum boleh menyatakan perubahan kamera lulus render end-to-end sampai run 49715229702 selesai success. Jika gagal, baca log job integrasi dan perbaiki penyebab aktual.
+- Batasan audit: konflik kamera vs incoming transition (zoom/iris/flash) belum diubah; fade compositor tidak mengubah transform kamera. Evaluasi interaksi transition/camera-motion secara terpisah setelah smoke-render perubahan ini.
