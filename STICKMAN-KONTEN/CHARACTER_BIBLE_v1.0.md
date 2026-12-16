@@ -192,7 +192,10 @@ Three hair tufts, one tuft, hair redesign, colored hair, colored body, altered h
 - **P1:** Character psychology and voice remain undefined. Mitigation: conduct a separate character personality/voice decision pass before dialogue-led scripts.
 - **P1:** AI model consistency is untested. Mitigation: controlled multi-view and multi-expression tests before production.
 
-## 14. Gate decision and handoff
+## 14. Master model sheet status
+A first visual concept sheet has been generated in the conversation, showing front, three-quarter front, side, rear, three-quarter rear, and a face close-up. It uses the approved two-tuft design. This is **not yet an approved or measured production turnaround**. User review is required; check cross-view consistency and proportion before locking it as a reference.
+
+## 15. Gate decision and handoff
 Current status: **PERBAIKI / HOLD for production**. The two-tuft identity decision is approved, and this Character Bible draft is ready for user review. Full character readiness requires approval of the document, model-sheet measurements, and consistency tests.
 
 Next:
