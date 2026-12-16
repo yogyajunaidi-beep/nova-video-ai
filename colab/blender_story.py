@@ -1289,8 +1289,22 @@ def main():
         cam.rotation_euler=(Vector((float(sc.get("kamera_x",0)),0,1.25))-cam.location).to_track_quat("-Z","Y").to_euler()
         cam.keyframe_insert("location",frame=start); cam.keyframe_insert("rotation_euler",frame=start)
         cam.location.y=-8.8; cam.keyframe_insert("location",frame=end)
-        animate_camera_motion(cam, sc, start, end, fps, float(sc.get("kamera_x", 0)) / 300.0)
+        # Incoming transitions own the opening frames. Start authored camera
+        # motion after that interval so both systems do not write competing
+        # transform/lens keyframes on the same camera channels.
+        transition_spec = sc.get("transisi")
+        transition_kind = (str(transition_spec.get("jenis", "")).lower()
+                           if isinstance(transition_spec, dict)
+                           else str(transition_spec).lower() if isinstance(transition_spec, str) else "")
+        transition_frames = 0
+        if transition_kind in ("potong", "geser", "whip", "wipe", "zoom", "kedip", "iris", "flash", "fade"):
+            transition_options = transition_spec if isinstance(transition_spec, dict) else {}
+            transition_duration = max(0.1, min(2.0, float(transition_options.get("dur", 0.6) or 0.6)))
+            transition_frames = max(1, int(round(transition_duration * fps)))
         animate_incoming_transition(cam, sc, start, end, fps, i)
+        camera_motion_start = min(end, start + transition_frames + (1 if transition_frames else 0))
+        if camera_motion_start < end:
+            animate_camera_motion(cam, sc, camera_motion_start, end, fps, float(sc.get("kamera_x", 0)) / 300.0)
         title=sc.get("teks_judul","")
         if title:
             bpy.ops.object.text_add(location=(-5,-1,4.7),rotation=(math.pi/2,0,0))
