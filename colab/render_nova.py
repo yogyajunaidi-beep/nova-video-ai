@@ -48,6 +48,7 @@ def main():
     # Pass measured speech timings to Blender without modifying the user's source JSON.
     render_project = dict(project)
     render_project["_nova_dialog_timeline"] = audio.get("dialogue_timeline", [])
+    render_project["_nova_scene_durations"] = audio.get("scene_durations", [])
     timeline_project_path = output / "_NOVA_render_project.json"
     timeline_project_path.write_text(json.dumps(render_project, ensure_ascii=False), encoding="utf-8")
     blender_command = [
