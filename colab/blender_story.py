@@ -283,12 +283,19 @@ def make_speech_balloons(scene_spec, actors, scene_start, scene_end, fps, idx):
         x = float(rig.location.x) if rig else 0.0
         z = float(rig.location.z) if rig else 0.0
         phrase = str(item.get("kata", "") or "")
-        at = keyword_time_seconds(scene_spec.get("narasi", ""), phrase, shot_duration) if phrase else 0.0
+        if item.get("t") is not None:
+            at = max(0.0, float(item.get("t", 0) or 0))
+        else:
+            at = keyword_time_seconds(scene_spec.get("narasi", ""), phrase, shot_duration) if phrase else 0.0
         if at is None:
             at = 0.0
         begin = min(scene_end, scene_start + int(round(at * fps)))
         until = item.get("sampai")
-        finish = min(scene_end, scene_start + int(round(float(until) * fps))) if until is not None else min(scene_end, begin + 3 * fps)
+        if until is not None:
+            finish = min(scene_end, scene_start + int(round(float(until) * fps)))
+        else:
+            duration = max(0.25, float(item.get("durasi", 3.0) or 3.0))
+            finish = min(scene_end, begin + int(round(duration * fps)))
         if finish <= begin:
             continue
         bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=12, location=(x, -0.65, z + 3.0))
@@ -296,13 +303,21 @@ def make_speech_balloons(scene_spec, actors, scene_start, scene_end, fps, idx):
         bubble.name = "NOVA_Balloon_"+str(idx)+"_"+str(j)
         bubble.scale = (1.55, .10, .62)
         bubble.data.materials.append(material("NOVA_BalloonWhite_"+str(idx)+"_"+str(j), (1.0,.98,.88)))
-        bpy.ops.object.text_add(location=(x-1.25, -0.82, z+2.88), rotation=(math.pi/2,0,0))
+        bpy.ops.object.text_add(location=(x, -0.82, z+2.88), rotation=(math.pi/2,0,0))
         label = bpy.context.object
         label.name = "NOVA_BalloonText_"+str(idx)+"_"+str(j)
         label.data.body = str(item.get("teks", ""))[:100]
         label.data.size = max(.12, min(.32, float(item.get("ukuran", 28))/120.0))
         label.data.align_x = "CENTER"
         label.data.materials.append(material("NOVA_BalloonInk_"+str(idx)+"_"+str(j), (.025,.025,.035)))
+        # Keep the balloon above its speaker while the character moves.
+        if rig is not None:
+            for ob in (bubble, label):
+                world_matrix = ob.matrix_world.copy()
+                ob.parent = rig
+                ob.parent_type = "BONE"
+                ob.parent_bone = "head"
+                ob.matrix_world = world_matrix
         for ob in (bubble, label):
             ob.hide_render = True
             ob.keyframe_insert("hide_render", frame=1)
