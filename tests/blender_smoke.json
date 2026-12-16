@@ -32,7 +32,8 @@
               "durasi": 0.7,
               "pose": "melambai",
               "ekspresi": "gembira",
-              "bicara": true
+              "bicara": true,
+              "hadap": "kamera"
             }
           ]
         },
@@ -56,7 +57,8 @@
               "durasi": 0.6,
               "pose": "melambai",
               "ekspresi": "gembira",
-              "bicara": true
+              "bicara": true,
+              "hadap": "kamera"
             }
           ]
         }
