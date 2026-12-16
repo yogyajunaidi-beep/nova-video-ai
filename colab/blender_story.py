@@ -382,14 +382,8 @@ def animate_actor_sequence(rig, actor, scene_spec, scene_start, scene_end, fps):
         elif "emosi" in item:
             current_expression = item["emosi"]
         animate_actor(rig, current_pose, frame, segment_end, fps, current_expression)
-    # Smooth pose and translation changes with Blender's auto-Bezier handles.
-    action = rig.animation_data.action if rig.animation_data else None
-    if action:
-        for curve in action.fcurves:
-            for key in curve.keyframe_points:
-                key.interpolation = "BEZIER"
-                key.handle_left_type = "AUTO"
-                key.handle_right_type = "AUTO"
+    # Blender keyframes use Bezier interpolation by default; avoid legacy
+    # Action.fcurves access because Blender 5 uses layered Actions.
     if not events_with_frames:
         animate_actor(rig, current_pose, scene_start, scene_end, fps, current_expression)
 
