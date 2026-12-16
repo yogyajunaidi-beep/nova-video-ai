@@ -49,3 +49,16 @@ def test_silent_project_builds_valid_silence_and_empty_srt(tmp_path, monkeypatch
     with wave.open(result["audio"], "rb") as audio:
         assert audio.getnframes() == 33075 and audio.getnchannels() == 1
     assert open(result["subtitles"], encoding="utf-8").read() == ""
+
+
+
+def test_voiced_project_also_enforces_sixty_second_limit(tmp_path, monkeypatch):
+    project_path = tmp_path / "too_long.json"
+    project_path.write_text(json.dumps({
+        "adegan": [{"durasi": 31}, {"durasi": 30}],
+        "narasi": "Tidak boleh diproses."
+    }), encoding="utf-8")
+    monkeypatch.setattr("colab.audio_pipeline.shutil.which", lambda name: "/usr/bin/ffmpeg")
+    import pytest
+    with pytest.raises(ValueError, match="60 detik"):
+        build_audio(project_path, tmp_path / "out")
