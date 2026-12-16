@@ -96,6 +96,8 @@ def build_audio(project_path, output_dir, voice="id", rate=155, gap=0.25):
         raise RuntimeError("NOVA audio membutuhkan ffmpeg.")
     with open(project_path, encoding="utf-8") as stream:
         project = json.load(stream)
+    # Enforce the same 60-second project ceiling for voiced and silent stories.
+    project_duration = silent_project_duration(project)
     utterances = collect_utterances(project)
     captions = subtitles_enabled(project)
     output = Path(output_dir)
@@ -161,6 +163,12 @@ def build_audio(project_path, output_dir, voice="id", rate=155, gap=0.25):
         subprocess.run([ffmpeg, "-y", "-f", "concat", "-safe", "0", "-i",
                         str(concat_file), "-c:a", "pcm_s16le", str(audio_path)],
                        check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    if cursor > 60.0:
+        raise ValueError("Durasi audio narasi/dialog melebihi batas NOVA 60 detik.")
+    if cursor > project_duration + 0.25:
+        raise ValueError(
+            "Durasi suara melebihi durasi adegan. Perpanjang durasi adegan atau ringkas narasi/dialog."
+        )
     subtitle_path.write_text("\n".join(subtitle_rows), encoding="utf-8")
     return {"audio": str(audio_path), "subtitles": str(subtitle_path),
             "duration_seconds": round(cursor, 3), "segments": len(utterances),
