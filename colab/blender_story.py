@@ -655,14 +655,43 @@ def animate_camera_motion(cam, scene_spec, scene_start, scene_end, fps, base_tar
         cam.keyframe_insert("location", frame=start)
         cam.keyframe_insert("rotation_euler", frame=start)
         cam.data.keyframe_insert("lens", frame=start)
-        if kind in ("pan", "ikut", "ayun"):
+        target_spec = motion.get("ke", {}) if isinstance(motion.get("ke"), dict) else {}
+        if kind in ("pan", "ikut", "ayun", "whip"):
             sign = -1.0 if direction in ("kiri", "left") else 1.0
-            target_x = base_target_x + sign * distance
+            target_x = float(target_spec.get("x", base_target_x + sign * distance * 300)) / 300.0
             end_location = base_location.copy()
-            end_location.x += sign * distance * 0.45
+            end_location.x += (target_x - base_target_x) * 0.45
             cam.location = end_location
             target = Vector((target_x, 0, 1.25))
             cam.rotation_euler = (target - cam.location).to_track_quat("-Z", "Y").to_euler()
+        elif kind in ("potong", "pindah"):
+            # Hard cut to an explicitly supplied camera pose.
+            cam.location.x = float(target_spec.get("x", base_location.x * 300)) / 300.0
+            cam.location.z = float(target_spec.get("y", base_location.z * 300)) / 300.0
+            zoom = float(target_spec.get("z", 0) or 0)
+            if zoom > 0:
+                cam.data.lens = min(120.0, max(20.0, base_lens * zoom / 3.0))
+            cam.keyframe_insert("location", frame=start)
+            cam.keyframe_insert("rotation_euler", frame=start)
+            cam.data.keyframe_insert("lens", frame=start)
+            cam.keyframe_insert("location", frame=finish)
+            cam.keyframe_insert("rotation_euler", frame=finish)
+            cam.data.keyframe_insert("lens", frame=finish)
+            continue
+        elif kind == "terbang":
+            # Fly-to: briefly widen, then arrive at the requested target pose.
+            dip = min(0.5, max(0.12, float(motion.get("dip", 0.25) or 0.25)))
+            peak = min(finish, start + max(1, int(round((finish-start) * dip))))
+            cam.data.lens = max(20.0, base_lens * 0.68)
+            cam.keyframe_insert("lens", frame=peak)
+            cam.location.x = float(target_spec.get("x", base_location.x * 300)) / 300.0
+            cam.location.z = float(target_spec.get("y", base_location.z * 300)) / 300.0
+            zoom = float(target_spec.get("z", 0) or 0)
+            cam.data.lens = min(120.0, max(20.0, base_lens * (zoom / 3.0 if zoom > 0 else 1.0)))
+            cam.keyframe_insert("location", frame=finish)
+            cam.keyframe_insert("rotation_euler", frame=finish)
+            cam.data.keyframe_insert("lens", frame=finish)
+            continue
         elif kind in ("push", "zoom_cepat"):
             cam.location = base_location + Vector((0, 1.25 if kind == "push" else 0.65, 0))
             cam.data.lens = base_lens * (1.35 if kind == "push" else 1.7)
