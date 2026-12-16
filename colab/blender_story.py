@@ -319,8 +319,30 @@ def scene_action(scene_spec, actor):
             return action
     return "diam"
 
+def keyword_time_seconds(narration, phrase, duration, occurrence=1):
+    """Estimate a spoken phrase position from narration text and shot duration.
+
+    This is a proportional timing fallback, not phoneme-level speech alignment.
+    """
+    import re
+    words = re.findall(r"\\w+", str(narration).lower(), flags=re.UNICODE)
+    target = re.findall(r"\\w+", str(phrase).lower(), flags=re.UNICODE)
+    if not words or not target:
+        return None
+    matches = []
+    width = len(target)
+    for index in range(0, len(words) - width + 1):
+        if words[index:index + width] == target:
+            matches.append(index)
+    pick = max(1, int(occurrence or 1)) - 1
+    if pick >= len(matches):
+        return None
+    midpoint = matches[pick] + (width / 2.0)
+    return max(0.0, min(float(duration), (midpoint / len(words)) * float(duration)))
+
+
 def animate_actor_sequence(rig, actor, scene_spec, scene_start, scene_end, fps):
-    """Animate the base pose plus timed actor.aksi[] events (seconds from shot start)."""
+    """Animate actor.aksi[] events; 'kata' uses estimated narration timing."""
     base_pose = scene_action(scene_spec, actor)
     base_expression = actor.get("ekspresi", actor.get("emosi", scene_spec.get("emosi", "netral")))
     events = actor.get("aksi", [])
@@ -334,8 +356,15 @@ def animate_actor_sequence(rig, actor, scene_spec, scene_start, scene_end, fps):
         if "t" in item:
             at = max(0.0, float(item.get("t", 0)))
         elif "kata" in item:
-            print("[NOVA_UNSUPPORTED_KEYWORD_TRIGGER]", actor.get("id", "main"), item.get("kata"))
-            continue
+            shot_duration = max(0.0, (scene_end - scene_start) / float(fps))
+            estimated = keyword_time_seconds(
+                scene_spec.get("narasi", ""), item.get("kata", ""),
+                shot_duration, item.get("urutan", 1)
+            )
+            if estimated is None:
+                print("[NOVA_KEYWORD_NOT_FOUND]", actor.get("id", "main"), item.get("kata"))
+                continue
+            at = max(0.0, min(shot_duration, estimated + float(item.get("geser", 0) or 0)))
         else:
             at = cursor_seconds
         duration = max(0.0, float(item.get("durasi", item.get("dur", 0)) or 0))
