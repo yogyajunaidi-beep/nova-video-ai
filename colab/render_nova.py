@@ -45,10 +45,15 @@ def main():
         project = json.load(stream)
 
     audio = build_audio(project_path, output, voice=args.voice, rate=args.rate)
+    # Pass measured speech timings to Blender without modifying the user's source JSON.
+    render_project = dict(project)
+    render_project["_nova_dialog_timeline"] = audio.get("dialogue_timeline", [])
+    timeline_project_path = output / "_NOVA_render_project.json"
+    timeline_project_path.write_text(json.dumps(render_project, ensure_ascii=False), encoding="utf-8")
     blender_command = [
         blender, "-b", "-t", "4", "--python",
         str(Path(__file__).with_name("blender_story.py")),
-        "--", "--project", str(project_path), "--out", str(output)
+        "--", "--project", str(timeline_project_path), "--out", str(output)
     ]
     subprocess.run(blender_command, check=True)
     title = str(project.get("judul", "NOVA_Stickman")).replace(" ", "_")
