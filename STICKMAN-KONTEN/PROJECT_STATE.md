@@ -61,3 +61,11 @@ Create and approve **Hybrid 3D Comedy Visual Style Bible v1.0**, followed by Cha
 - Measurement caveat: ratios are visual estimates from the generated 2D concept sheet, not exact 3D mesh/rig dimensions. Actual mesh/rig validation remains pending.
 - Character visual design gate: PASS for baseline; full production readiness remains HOLD pending 3D/AI consistency validation and remaining audit blockers.
 - Generated model-sheet image is present in the conversation but has not been committed as a binary asset in GitHub. The text specification is recorded in the Character Bible.
+
+
+## Expression Sheet v1.0 — 16 December 2026
+- Generated a 12-expression concept sheet for the approved two-tuft character.
+- Expression categories: neutral, curious, skeptical, smug, confused, shocked, excited, frustrated, embarrassed, afraid, sad, mischievous.
+- Status: concept draft; red tongue/blush and other accents are exploratory, not canonical. User review required.
+- Source workflow: Prompt 11 and Prompt 28. Prompt 28 requires acting beats (starting pose, intention, anticipation, action, reaction, hold, expression, eyeline, blocking, timing) and visual humor legible without dialogue.
+- Next: user review/approval, then Gesture & Acting Sheet. Production remains HOLD.
