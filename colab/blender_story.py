@@ -669,6 +669,23 @@ def animate_camera_motion(cam, scene_spec, scene_start, scene_end, fps, base_tar
         elif kind == "pull":
             cam.location = base_location + Vector((0, -1.6, 0))
             cam.data.lens = base_lens * 0.82
+        elif kind == "crane":
+            # Vertical camera lift/drop; direction defaults to an upward crane.
+            sign = -1.0 if direction in ("bawah", "turun", "down") else 1.0
+            lift = min(2.5, max(0.15, abs(float(motion.get("tinggi", motion.get("jarak", 120)) or 120)) / 300.0))
+            cam.location = base_location + Vector((0, 0, sign * lift))
+            target = Vector((base_target_x, 0, 1.25))
+            cam.rotation_euler = (target - cam.location).to_track_quat("-Z", "Y").to_euler()
+        elif kind == "punch":
+            # Short impact zoom with a small forward camera impulse.
+            peak = min(finish, start + max(1, int(round((finish-start) * 0.35))))
+            cam.location = base_location + Vector((0, 0.42, 0))
+            cam.data.lens = min(100.0, base_lens * 1.55)
+            cam.keyframe_insert("location", frame=peak)
+            cam.keyframe_insert("rotation_euler", frame=peak)
+            cam.data.keyframe_insert("lens", frame=peak)
+            cam.location = base_location + Vector((0, 0.12, 0))
+            cam.data.lens = base_lens * 1.08
         elif kind == "goyang":
             # A restrained two-beat camera shake, returning to the base pose.
             amplitude = min(0.35, max(0.04, distance * 0.35))
