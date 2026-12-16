@@ -21,6 +21,7 @@ It uses one reusable rigged stickman and scene-specific procedural sets.
 """
 import bpy, sys, os, json, math, argparse, subprocess
 from mathutils import Vector
+from emotion_aliases import normalize_emotion
 
 def material(name, color, roughness=0.65, metallic=0.0):
     m = bpy.data.materials.new(name)
@@ -512,16 +513,7 @@ def animate_actor(rig, action, start, end, fps, expression='netral'):
         pb['spine'].rotation_euler[1]=torso
         pb['spine'].keyframe_insert('rotation_euler',frame=start)
         pb['spine'].keyframe_insert('rotation_euler',frame=end)
-    raw_emotion=str(expression or 'netral').strip().lower().replace(' ','_')
-    emotion_aliases={
-        'bahagia':'senang', 'ceria':'gembira', 'riang':'gembira',
-        'kecewa':'sedih', 'murung':'sedih', 'patah_hati':'sedih',
-        'kesal':'marah', 'geram':'marah', 'jengkel':'marah',
-        'cemas':'takut', 'panik':'takut', 'khawatir':'takut', 'gugup':'takut',
-        'heran':'terkejut', 'kaget':'terkejut', 'tercengang':'terkejut',
-        'ragu':'bingung', 'bingung':'bingung', 'netral':'netral'
-    }
-    emotion=emotion_aliases.get(raw_emotion,raw_emotion)
+    emotion=normalize_emotion(expression)
     emotion_pose={
         'senang': (0.12,-0.10,-0.08), 'gembira': (0.12,-0.10,-0.08),
         'sedih': (-0.22,0.12,0.04), 'marah': (0.04,0.0,0.18),
