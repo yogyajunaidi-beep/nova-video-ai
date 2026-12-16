@@ -16,9 +16,9 @@ jobs:
         run: python -m pip install pytest
       - name: Compile Blender renderer source
         run: |
-          python -m py_compile colab/blender_story.py colab/emotion_aliases.py colab/audio_pipeline.py colab/lip_sync.py colab/render_nova.py
+          python -m py_compile colab/blender_story.py colab/emotion_aliases.py colab/audio_pipeline.py colab/lip_sync.py colab/phoneme_alignment.py colab/render_nova.py
       - name: Run unit tests
-        run: python -m pytest -q tests/test_emotion_aliases.py tests/test_audio_pipeline.py
+        run: python -m pytest -q tests/test_emotion_aliases.py tests/test_audio_pipeline.py tests/test_phoneme_alignment.py
       - name: Validate sample project JSON
         run: |
           python -m json.tool colab/sample_project.json > /dev/null
@@ -43,4 +43,6 @@ jobs:
           ffprobe -v error -show_entries stream=codec_type -of csv=p=0 /tmp/nova-integration/NOVA_Smoke_Test_FINAL.mp4 > /tmp/nova-streams.txt
           grep -q '^video$' /tmp/nova-streams.txt
           grep -q '^audio$' /tmp/nova-streams.txt
-          grep -q '^subtitle$' /tmp/nova-streams.txt
+          grep -q '^subtitle
+ /tmp/nova-streams.txt
+          python -c "from colab.phoneme_alignment import estimate_espeak_mouth_cues; cues=estimate_espeak_mouth_cues('Mama pergi ke pantai.', voice='id', rate=155, pitch=48, duration_seconds=2.0); assert cues and any(c['shape'] in {'A','I','O','U'} for c in cues), cues; print('NOVA_PHONEME_EVENTS_OK', len(cues))"
